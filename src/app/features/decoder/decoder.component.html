@@ -1,0 +1,142 @@
+<div class="mb-3">
+  <div class="iq-kicker">Decode</div>
+  <h1 class="iq-display mb-1">Decode Image</h1>
+  <p class="iq-muted mb-0">Upload ImageQR codes in any order and reconstruct the original file.</p>
+</div>
+
+<div class="iq-panel mb-3">
+  <div class="iq-step-title">1. Upload QR codes</div>
+  <app-file-upload
+    [multiple]="true"
+    title="Drop QR images here"
+    subtitle="PNG, JPG, JPEG, or WEBP — select multiple files. Order does not matter."
+    [disabled]="processing()"
+    (filesSelected)="onFilesSelected($event)"
+  />
+</div>
+
+<div class="iq-panel mb-3" *ngIf="processing()">
+  <app-progress-indicator
+    [current]="progressCurrent()"
+    [total]="progressTotal()"
+    [message]="progressMessage()"
+  />
+  <button type="button" class="btn btn-outline-primary btn-sm mt-2" (click)="cancel()">Cancel</button>
+</div>
+
+<div class="iq-panel mb-3" *ngIf="scanSummary() as summary">
+  <div class="iq-step-title">2. Scan summary</div>
+  <div class="row g-2 iq-stats">
+    <div class="col-6 col-md-4 col-lg-2"><span>Uploaded</span><strong>{{ summary.uploaded }}</strong></div>
+    <div class="col-6 col-md-4 col-lg-2"><span>Scanned</span><strong>{{ summary.scanned }}</strong></div>
+    <div class="col-6 col-md-4 col-lg-2"><span>Failed</span><strong>{{ summary.failed }}</strong></div>
+    <div class="col-6 col-md-4 col-lg-2"><span>Invalid</span><strong>{{ summary.invalid }}</strong></div>
+    <div class="col-6 col-md-4 col-lg-2"><span>Duplicates</span><strong>{{ summary.duplicates }}</strong></div>
+    <div class="col-6 col-md-4 col-lg-2"><span>Sessions</span><strong>{{ summary.sessions.length }}</strong></div>
+  </div>
+
+  <div class="mt-3" *ngIf="sessions().length > 1">
+    <label class="form-label">Multiple sessions detected — choose one</label>
+    <select
+      class="form-select"
+      [ngModel]="selectedSessionId()"
+      (ngModelChange)="selectSession($event)"
+    >
+      <option [ngValue]="null" disabled>Select a session</option>
+      <option *ngFor="let s of sessions()" [ngValue]="s.sessionId">
+        {{ s.sessionId.slice(0, 8) }}… — {{ s.mode }} — {{ s.receivedCodes }}/{{ s.totalCodes }}
+      </option>
+    </select>
+  </div>
+</div>
+
+<div class="iq-panel mb-3" *ngIf="selectedSession() as session">
+  <div class="iq-step-title">3. QR collection</div>
+  <div class="row g-2 iq-stats mb-3">
+    <div class="col-md-6"><span>Session ID</span><strong class="text-break">{{ session.sessionId }}</strong></div>
+    <div class="col-md-3"><span>Expected</span><strong>{{ session.totalCodes }}</strong></div>
+    <div class="col-md-3"><span>Received</span><strong>{{ session.receivedCodes }}</strong></div>
+    <div class="col-md-3"><span>Missing</span><strong>{{ session.missingCodes.length }}</strong></div>
+    <div class="col-md-3"><span>Duplicates</span><strong>{{ session.duplicateCodes.length }}</strong></div>
+    <div class="col-md-6"><span>Mode</span><strong>{{ session.mode }} · {{ session.metaSummary }}</strong></div>
+  </div>
+
+  <div class="iq-slot-grid mb-3">
+    <div
+      *ngFor="let slot of session.slots"
+      class="iq-slot"
+      [class.iq-slot--received]="slot.status === 'received'"
+      [class.iq-slot--missing]="slot.status === 'missing'"
+      [class.iq-slot--duplicate]="slot.status === 'duplicate'"
+      [class.iq-slot--invalid]="slot.status === 'invalid'"
+      [title]="'QR ' + (slot.index + 1)"
+    >
+      {{ slot.index + 1 }}
+    </div>
+  </div>
+
+  <div class="alert alert-warning" *ngIf="session.missingCodes.length">
+    <strong>Missing QR codes:</strong>
+    {{ missingLabel(session.missingCodes) }}
+  </div>
+
+  <div class="form-check mb-3" *ngIf="session.mode === 'TILE'">
+    <input
+      class="form-check-input"
+      type="checkbox"
+      id="incompletePreview"
+      [ngModel]="allowIncompletePreview()"
+      (ngModelChange)="allowIncompletePreview.set($event)"
+    />
+    <label class="form-check-label" for="incompletePreview">
+      Allow incomplete tile preview (blank areas for missing tiles)
+    </label>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2">
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="processing() || (!session.isComplete && !(session.mode === 'TILE' && allowIncompletePreview()))"
+      (click)="reconstruct()"
+    >
+      Reconstruct image
+    </button>
+    <button type="button" class="btn btn-outline-secondary" [disabled]="processing()" (click)="clearSession()">
+      Clear current session
+    </button>
+  </div>
+</div>
+
+<div class="iq-panel" *ngIf="result() as r">
+  <div class="iq-step-title">4. Reconstruction result</div>
+
+  <div class="alert" [class.alert-success]="r.success" [class.alert-danger]="!r.success">
+    <div *ngIf="r.success && r.exactByteMatch">Integrity verified — SHA-256 matches the original file.</div>
+    <div *ngIf="r.success && !r.exactByteMatch">Visual reconstruction complete. Exact byte match is not claimed for tile mode.</div>
+    <div *ngIf="!r.success">{{ r.errorMessage }}</div>
+  </div>
+
+  <div class="row g-3" *ngIf="r.previewUrl">
+    <div class="col-md-6">
+      <app-image-preview [src]="r.previewUrl" alt="Reconstructed image" caption="Reconstructed preview" />
+    </div>
+    <div class="col-md-6">
+      <dl class="iq-meta">
+        <div><dt>Filename</dt><dd>{{ r.fileName }}</dd></div>
+        <div><dt>MIME</dt><dd>{{ r.mimeType }}</dd></div>
+        <div><dt>Size</dt><dd>{{ formatBytes(r.fileSize) }}</dd></div>
+        <div *ngIf="r.width && r.height"><dt>Dimensions</dt><dd>{{ r.width }} × {{ r.height }}</dd></div>
+        <div *ngIf="r.expectedHash"><dt>Expected hash</dt><dd class="text-break">{{ r.expectedHash }}</dd></div>
+        <div *ngIf="r.actualHash"><dt>Actual hash</dt><dd class="text-break">{{ r.actualHash }}</dd></div>
+      </dl>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-accent" *ngIf="r.blob" (click)="downloadResult()">Download reconstructed image</button>
+        <button type="button" class="btn btn-outline-primary" (click)="clearSession()">Start another reconstruction</button>
+      </div>
+      <ul class="mt-3" *ngIf="r.qualityNotes?.length">
+        <li *ngFor="let note of r.qualityNotes">{{ note }}</li>
+      </ul>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,198 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap');
+
+:root {
+  --iq-cream: #f4efe4;
+  --iq-cream-deep: #ebe4d4;
+  --iq-navy: #0a2540;
+  --iq-navy-soft: #163556;
+  --iq-accent: #1f6feb;
+  --iq-accent-soft: #d8e6fb;
+  --iq-text: #12263a;
+  --iq-muted: #5b6b7c;
+  --iq-border: #d7d0c1;
+  --iq-border-strong: #b9b09c;
+  --iq-success: #1f7a4d;
+  --iq-danger: #b42318;
+  --iq-warning: #9a6700;
+  --iq-radius: 0.85rem;
+  --iq-shadow-sm: 0 1px 2px rgba(10, 37, 64, 0.06);
+  --iq-shadow: 0 10px 30px rgba(10, 37, 64, 0.08);
+  --iq-sidebar-width: 260px;
+  --iq-font: 'DM Sans', system-ui, sans-serif;
+  --iq-display: 'Source Serif 4', Georgia, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--iq-font);
+  color: var(--iq-text);
+  background:
+    radial-gradient(circle at top left, rgba(31, 111, 235, 0.08), transparent 28%),
+    linear-gradient(180deg, var(--iq-cream) 0%, var(--iq-cream-deep) 100%);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3,
+.iq-display {
+  font-family: var(--iq-display);
+  color: var(--iq-navy);
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: var(--iq-accent);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--iq-navy);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--iq-navy);
+  --bs-btn-border-color: var(--iq-navy);
+  --bs-btn-hover-bg: var(--iq-navy-soft);
+  --bs-btn-hover-border-color: var(--iq-navy-soft);
+  --bs-btn-active-bg: #071a2d;
+  --bs-btn-active-border-color: #071a2d;
+  --bs-btn-disabled-bg: var(--iq-navy);
+  --bs-btn-disabled-border-color: var(--iq-navy);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--iq-navy);
+  --bs-btn-border-color: var(--iq-navy);
+  --bs-btn-hover-bg: var(--iq-navy);
+  --bs-btn-hover-border-color: var(--iq-navy);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--iq-navy-soft);
+  --bs-btn-active-border-color: var(--iq-navy-soft);
+}
+
+.btn-accent {
+  background: var(--iq-accent);
+  border-color: var(--iq-accent);
+  color: #fff;
+}
+
+.btn-accent:hover {
+  background: #1558c0;
+  border-color: #1558c0;
+  color: #fff;
+}
+
+.iq-panel {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--iq-border);
+  border-radius: var(--iq-radius);
+  box-shadow: var(--iq-shadow-sm);
+  padding: 1.25rem;
+}
+
+.iq-panel--elevated {
+  box-shadow: var(--iq-shadow);
+  background: #fff;
+}
+
+.iq-kicker {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--iq-accent);
+  margin-bottom: 0.35rem;
+}
+
+.iq-muted {
+  color: var(--iq-muted);
+}
+
+.iq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--iq-accent-soft);
+  color: var(--iq-navy);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.iq-step-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--iq-navy);
+  margin-bottom: 0.75rem;
+}
+
+.form-label {
+  font-weight: 600;
+  color: var(--iq-navy);
+}
+
+.form-control,
+.form-select {
+  border-color: var(--iq-border);
+  background: #fff;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--iq-accent);
+  box-shadow: 0 0 0 0.2rem rgba(31, 111, 235, 0.15);
+}
+
+.alert {
+  border-radius: 0.75rem;
+}
+
+.iq-slot {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 0.45rem;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.iq-slot--received {
+  background: #d8f3e3;
+  color: var(--iq-success);
+  border-color: #9fd9b8;
+}
+
+.iq-slot--missing {
+  background: #eceff3;
+  color: #7a8694;
+  border-color: #d0d6de;
+}
+
+.iq-slot--duplicate {
+  background: #fff4ce;
+  color: var(--iq-warning);
+  border-color: #f0d889;
+}
+
+.iq-slot--invalid {
+  background: #fde2e1;
+  color: var(--iq-danger);
+  border-color: #f0b4b1;
+}

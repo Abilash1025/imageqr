@@ -1,0 +1,33 @@
+.iq-progress {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--iq-border);
+  border-radius: var(--iq-radius);
+  background: #fff;
+}
+
+.iq-progress__msg {
+  color: var(--iq-navy);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.iq-progress__pct {
+  font-variant-numeric: tabular-nums;
+  color: var(--iq-muted);
+}
+
+.progress {
+  height: 0.55rem;
+  background: #e7ebf0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  background: var(--iq-accent);
+  transition: width 0.2s ease;
+}
+
+.iq-progress__counts {
+  font-size: 0.82rem;
+}

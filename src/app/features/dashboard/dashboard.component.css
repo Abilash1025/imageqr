@@ -1,0 +1,98 @@
+.iq-hero {
+  padding: 1.75rem;
+}
+
+.iq-hero .lead {
+  max-width: 46rem;
+  font-size: 1.05rem;
+}
+
+.iq-op-card {
+  display: block;
+  height: 100%;
+  padding: 1.35rem;
+  border-radius: var(--iq-radius);
+  border: 1px solid var(--iq-border);
+  background: #fff;
+  box-shadow: var(--iq-shadow);
+  color: inherit;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.iq-op-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--iq-navy);
+  color: inherit;
+}
+
+.iq-op-card__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--iq-accent);
+  margin-bottom: 0.4rem;
+}
+
+.iq-op-card h2 {
+  font-size: 1.45rem;
+  margin-bottom: 0.45rem;
+}
+
+.iq-op-card p {
+  color: var(--iq-muted);
+  margin-bottom: 1rem;
+}
+
+.iq-op-card__cta {
+  font-weight: 700;
+  color: var(--iq-navy);
+}
+
+.iq-flow {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.85rem;
+  counter-reset: step;
+}
+
+.iq-flow li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 0.85rem;
+  align-items: start;
+}
+
+.iq-flow li::before {
+  counter-increment: step;
+  content: counter(step);
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--iq-navy);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  grid-row: span 2;
+}
+
+.iq-flow strong {
+  color: var(--iq-navy);
+}
+
+.iq-flow span {
+  color: var(--iq-muted);
+  font-size: 0.92rem;
+}
+
+.iq-privacy {
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border-radius: 0.7rem;
+  background: var(--iq-cream);
+  border: 1px solid var(--iq-border);
+}

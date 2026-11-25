@@ -1,0 +1,28 @@
+.iq-image-preview {
+  margin: 0;
+  border: 1px solid var(--iq-border);
+  border-radius: var(--iq-radius);
+  background: #fff;
+  overflow: hidden;
+}
+
+.iq-image-preview img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  background:
+    linear-gradient(45deg, #eceff3 25%, transparent 25%),
+    linear-gradient(-45deg, #eceff3 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eceff3 75%),
+    linear-gradient(-45deg, transparent 75%, #eceff3 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.iq-image-preview figcaption {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--iq-muted);
+  border-top: 1px solid var(--iq-border);
+}

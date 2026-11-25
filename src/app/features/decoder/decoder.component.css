@@ -1,0 +1,45 @@
+.iq-stats span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--iq-muted);
+}
+
+.iq-stats strong {
+  color: var(--iq-navy);
+  word-break: break-word;
+}
+
+.iq-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 0.35rem;
+}
+
+.iq-meta {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+}
+
+.iq-meta > div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.5rem;
+}
+
+.iq-meta dt {
+  margin: 0;
+  color: var(--iq-muted);
+  font-weight: 500;
+}
+
+.iq-meta dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--iq-navy);
+}
+
+ul {
+  color: var(--iq-muted);
+  padding-left: 1.1rem;
+}

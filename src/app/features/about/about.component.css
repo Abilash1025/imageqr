@@ -1,0 +1,8 @@
+ul {
+  color: var(--iq-muted);
+  padding-left: 1.1rem;
+}
+
+code {
+  color: var(--iq-navy);
+}

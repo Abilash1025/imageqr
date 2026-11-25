@@ -1,0 +1,12 @@
+<div class="iq-progress" *ngIf="total > 0 || message">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="iq-progress__msg">{{ message || 'Working…' }}</span>
+    <span class="iq-progress__pct" *ngIf="total > 0">{{ percent }}%</span>
+  </div>
+  <div class="progress" role="progressbar" [attr.aria-valuenow]="percent" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar" [style.width.%]="percent"></div>
+  </div>
+  <div class="iq-progress__counts text-muted mt-1" *ngIf="total > 0">
+    {{ current }} / {{ total }}
+  </div>
+</div>

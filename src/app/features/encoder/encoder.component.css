@@ -1,0 +1,78 @@
+.iq-method {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--iq-border);
+  border-radius: var(--iq-radius);
+  background: #fff;
+  padding: 1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.iq-method strong {
+  color: var(--iq-navy);
+}
+
+.iq-method span {
+  color: var(--iq-muted);
+  font-size: 0.92rem;
+}
+
+.iq-method--active {
+  border-color: var(--iq-navy);
+  box-shadow: inset 0 0 0 1px var(--iq-navy);
+  background: rgba(10, 37, 64, 0.03);
+}
+
+.iq-meta {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+}
+
+.iq-meta > div {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0.5rem;
+}
+
+.iq-meta dt {
+  margin: 0;
+  color: var(--iq-muted);
+  font-weight: 500;
+}
+
+.iq-meta dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--iq-navy);
+  word-break: break-word;
+}
+
+.iq-summary {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--iq-cream);
+  border: 1px solid var(--iq-border);
+}
+
+.iq-summary span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--iq-muted);
+}
+
+.iq-summary strong {
+  color: var(--iq-navy);
+}
+
+.iq-summary ul {
+  color: var(--iq-muted);
+  padding-left: 1.1rem;
+}
+
+.iq-qr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.85rem;
+}

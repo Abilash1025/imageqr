@@ -1,0 +1,16 @@
+.iq-empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--iq-muted);
+}
+
+.iq-empty h3 {
+  color: var(--iq-navy);
+  font-size: 1.1rem;
+  margin-bottom: 0.35rem;
+}
+
+.iq-empty p {
+  margin: 0;
+  font-size: 0.95rem;
+}

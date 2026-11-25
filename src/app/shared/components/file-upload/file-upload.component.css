@@ -1,0 +1,50 @@
+.iq-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 180px;
+  padding: 1.5rem;
+  border: 2px dashed var(--iq-border-strong);
+  border-radius: var(--iq-radius);
+  background: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.iq-upload input {
+  display: none;
+}
+
+.iq-upload--active {
+  border-color: var(--iq-navy);
+  background: rgba(10, 37, 64, 0.04);
+}
+
+.iq-upload--disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.iq-upload__icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--iq-navy);
+  color: #fff;
+  font-size: 1.1rem;
+  margin-bottom: 0.35rem;
+}
+
+.iq-upload__title {
+  font-weight: 650;
+  color: var(--iq-navy);
+}
+
+.iq-upload__subtitle {
+  color: var(--iq-muted);
+  font-size: 0.92rem;
+}

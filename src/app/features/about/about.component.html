@@ -1,0 +1,29 @@
+<section class="iq-panel iq-panel--elevated">
+  <div class="iq-kicker">About</div>
+  <h1 class="iq-display mb-3">About ImageQR</h1>
+  <p class="iq-muted">
+    ImageQR is an experimental frontend platform for encoding images into QR code sets and reconstructing
+    them later. It focuses on binary processing, canvas tiling, QR capacity constraints, and integrity checks.
+  </p>
+
+  <div class="row g-3 mt-1">
+    <div class="col-md-6">
+      <h2 class="h5">Protocol</h2>
+      <ul class="mb-0">
+        <li>Versioned binary envelope (<code>IQR</code> + protocol byte)</li>
+        <li>Base64URL QR text transport</li>
+        <li>Per-chunk CRC32 checksums</li>
+        <li>SHA-256 original-file verification in binary mode</li>
+      </ul>
+    </div>
+    <div class="col-md-6">
+      <h2 class="h5">Stack</h2>
+      <ul class="mb-0">
+        <li>Angular standalone components</li>
+        <li>Bootstrap 5 layout</li>
+        <li>qrcode + jsQR</li>
+        <li>JSZip, fflate, Web Crypto</li>
+      </ul>
+    </div>
+  </div>
+</section>

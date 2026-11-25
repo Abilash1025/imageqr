@@ -1,0 +1,10 @@
+<article class="iq-qr-card">
+  <img [src]="code.dataUrl" [alt]="'QR code ' + code.label" />
+  <div class="iq-qr-card__meta">
+    <div class="fw-semibold">{{ code.label }}</div>
+    <div class="text-muted small">{{ abbreviate(code.sessionId) }}</div>
+  </div>
+  <button type="button" class="btn btn-sm btn-outline-primary w-100" (click)="onDownload()">
+    Download
+  </button>
+</article>

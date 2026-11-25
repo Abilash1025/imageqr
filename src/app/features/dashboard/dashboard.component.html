@@ -1,0 +1,76 @@
+<section class="iq-hero iq-panel iq-panel--elevated mb-4">
+  <div class="iq-kicker">Local browser toolkit</div>
+  <h1 class="iq-display mb-2">ImageQR</h1>
+  <p class="lead iq-muted mb-0">
+    Convert an image into multiple QR codes, then reconstruct the original file entirely in your browser.
+    Nothing is uploaded to a server.
+  </p>
+</section>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <a routerLink="/encode" class="iq-op-card">
+      <div class="iq-op-card__eyebrow">Operation A</div>
+      <h2>Encode Image</h2>
+      <p>Convert an image into multiple QR codes using binary chunks or image tiles.</p>
+      <span class="iq-op-card__cta">Start encoding →</span>
+    </a>
+  </div>
+  <div class="col-md-6">
+    <a routerLink="/decode" class="iq-op-card">
+      <div class="iq-op-card__eyebrow">Operation B</div>
+      <h2>Decode Image</h2>
+      <p>Upload generated QR codes in any order and rebuild the original image.</p>
+      <span class="iq-op-card__cta">Start decoding →</span>
+    </a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="iq-panel h-100">
+      <h3 class="h5 mb-3">How it works</h3>
+      <ol class="iq-flow mb-0">
+        <li>
+          <strong>Upload</strong>
+          <span>Choose a PNG, JPG, or WEBP image.</span>
+        </li>
+        <li>
+          <strong>Encode</strong>
+          <span>Split the file into binary chunks or visible tiles, then package each piece into a QR code.</span>
+        </li>
+        <li>
+          <strong>Transfer</strong>
+          <span>Download individual codes or a ZIP with a session manifest.</span>
+        </li>
+        <li>
+          <strong>Reconstruct</strong>
+          <span>Scan the QR images back in any order and restore the original file.</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="iq-panel h-100">
+      <h3 class="h5 mb-3">Encoding methods</h3>
+      <div class="mb-3">
+        <div class="fw-semibold text-navy">Binary Chunk Mode</div>
+        <p class="small iq-muted mb-0">
+          Preserves the exact original file bytes. Ideal when integrity and SHA-256 verification matter.
+        </p>
+      </div>
+      <div class="mb-3">
+        <div class="fw-semibold">Image Tile Mode</div>
+        <p class="small iq-muted mb-0">
+          Divides the visible image into a grid. Useful for visual packaging; may apply JPEG compression or tile resizing.
+        </p>
+      </div>
+      <div class="iq-privacy">
+        <div class="fw-semibold mb-1">Privacy</div>
+        <p class="small mb-0">
+          All hashing, compression, QR generation, scanning, and reconstruction run locally with browser memory and Blobs.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

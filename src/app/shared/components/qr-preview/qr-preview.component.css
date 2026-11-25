@@ -1,0 +1,22 @@
+.iq-qr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid var(--iq-border);
+  border-radius: var(--iq-radius);
+  background: #fff;
+  box-shadow: var(--iq-shadow-sm);
+}
+
+.iq-qr-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 0.4rem;
+  background: #fff;
+}
+
+.iq-qr-card__meta {
+  color: var(--iq-navy);
+}
