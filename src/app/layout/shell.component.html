@@ -1,63 +1,52 @@
-<div class="iq-shell" [class.iq-shell--nav-open]="mobileOpen()">
-  <aside class="iq-sidebar">
-    <div class="iq-brand">
-      <div class="iq-brand__mark">IQ</div>
+<div class="iq-app">
+  <header class="iq-hero">
+    <div class="iq-hero__brand">
+      <div class="iq-hero__mark" aria-hidden="true">
+        <i class="bi bi-qr-code"></i>
+      </div>
       <div>
-        <div class="iq-brand__name">ImageQR</div>
-        <div class="iq-brand__sub">Image Encoding &amp; Reconstruction</div>
+        <div class="iq-hero__name">ImageQR</div>
+        <div class="iq-hero__sub">Image to QR set · Reconstruct with confidence</div>
       </div>
     </div>
 
-    <nav class="iq-nav" aria-label="Primary">
-      <a
-        *ngFor="let item of navItems"
-        [routerLink]="item.path"
-        routerLinkActive="active"
-        (click)="closeMobile()"
-      >
-        <span class="iq-nav__icon" aria-hidden="true">{{ item.icon }}</span>
-        <span>{{ item.label }}</span>
-      </a>
-    </nav>
+    <div class="iq-hero__divider" aria-hidden="true"></div>
 
-    <div class="iq-sidebar__footer">
-      <div class="small">Local-only processing</div>
-      <div class="small iq-muted">No uploads leave this browser</div>
-    </div>
-  </aside>
+    <p class="iq-hero__pitch">
+      Decompose images into QR modules. Reconstruct originals with verifiable integrity.
+    </p>
 
-  <div class="iq-main">
-    <header class="iq-topbar">
-      <button type="button" class="iq-menu-btn d-lg-none" (click)="toggleMobile()" aria-label="Toggle navigation">
-        ☰
-      </button>
-      <div class="iq-topbar__title">{{ pageTitle() }}</div>
-      <div class="iq-chip">Frontend only</div>
-    </header>
-
-    <div class="iq-toasts" *ngIf="notifications.notifications().length">
-      <div
-        *ngFor="let note of notifications.notifications()"
-        class="alert"
-        [ngClass]="{
-          'alert-info': note.kind === 'info',
-          'alert-success': note.kind === 'success',
-          'alert-warning': note.kind === 'warning',
-          'alert-danger': note.kind === 'danger'
-        }"
-        role="status"
-      >
-        <div class="d-flex justify-content-between gap-3">
-          <span>{{ note.message }}</span>
-          <button type="button" class="btn-close" (click)="notifications.dismiss(note.id)"></button>
-        </div>
+    <div class="iq-hero__promise">
+      <div class="iq-hero__shield" aria-hidden="true">
+        <i class="bi bi-shield-check"></i>
+      </div>
+      <div>
+        <div class="iq-hero__promise-title">Precision image decomposition</div>
+        <div class="iq-hero__promise-sub">Verifiability by design</div>
       </div>
     </div>
+  </header>
 
-    <main class="iq-content">
-      <router-outlet />
-    </main>
+  <div class="iq-toasts" *ngIf="notifications.notifications().length">
+    <div
+      *ngFor="let note of notifications.notifications()"
+      class="alert"
+      [ngClass]="{
+        'alert-info': note.kind === 'info',
+        'alert-success': note.kind === 'success',
+        'alert-warning': note.kind === 'warning',
+        'alert-danger': note.kind === 'danger'
+      }"
+      role="status"
+    >
+      <div class="d-flex justify-content-between gap-3">
+        <span>{{ note.message }}</span>
+        <button type="button" class="btn-close" (click)="notifications.dismiss(note.id)"></button>
+      </div>
+    </div>
   </div>
 
-  <div class="iq-backdrop d-lg-none" *ngIf="mobileOpen()" (click)="closeMobile()"></div>
+  <main class="iq-app__main">
+    <router-outlet />
+  </main>
 </div>

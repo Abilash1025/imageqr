@@ -14,7 +14,9 @@
     [attr.webkitdirectory]="webkitdirectory ? '' : null"
     (change)="onInputChange($event)"
   />
-  <div class="iq-upload__icon" aria-hidden="true">↑</div>
+  <div class="iq-upload__icon" aria-hidden="true">
+    <i class="bi bi-cloud-arrow-up"></i>
+  </div>
   <div class="iq-upload__title">{{ title }}</div>
   <div class="iq-upload__subtitle">{{ subtitle }}</div>
 </label>

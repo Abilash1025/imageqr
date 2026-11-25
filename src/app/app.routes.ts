@@ -6,22 +6,16 @@ export const routes: Routes = [
     path: '',
     component: ShellComponent,
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: '', pathMatch: 'full', redirectTo: 'app' },
       {
-        path: 'dashboard',
+        path: 'app',
         loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent)
+          import('./features/workbench/workbench.component').then((m) => m.WorkbenchComponent)
       },
-      {
-        path: 'encode',
-        loadComponent: () =>
-          import('./features/encoder/encoder.component').then((m) => m.EncoderComponent)
-      },
-      {
-        path: 'decode',
-        loadComponent: () =>
-          import('./features/decoder/decoder.component').then((m) => m.DecoderComponent)
-      },
+      // Keep legacy routes pointed at the one-page workbench
+      { path: 'dashboard', redirectTo: 'app' },
+      { path: 'encode', redirectTo: 'app' },
+      { path: 'decode', redirectTo: 'app' },
       {
         path: 'about',
         loadComponent: () =>
@@ -29,5 +23,5 @@ export const routes: Routes = [
       }
     ]
   },
-  { path: '**', redirectTo: 'dashboard' }
+  { path: '**', redirectTo: 'app' }
 ];

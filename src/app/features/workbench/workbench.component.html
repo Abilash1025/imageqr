@@ -1,0 +1,345 @@
+<section class="wb">
+  <!-- Status strip -->
+  <div class="wb-status">
+    <div class="wb-status__item">
+      <span>Session ID</span>
+      <div class="wb-status__row">
+        <strong>{{ statusSession() ? abbreviateSessionId(statusSession()!) : '—' }}</strong>
+        <button
+          type="button"
+          class="wb-icon-btn"
+          *ngIf="statusSession()"
+          (click)="copySession()"
+          title="Copy session ID"
+        >
+          <i class="bi bi-clipboard"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="wb-status__item">
+      <span>QR modules</span>
+      <strong>{{ statusQrCount() }}</strong>
+    </div>
+
+    <div class="wb-status__item wb-status__item--integrity">
+      <span><i class="bi bi-shield-check"></i> Integrity</span>
+      <strong
+        class="wb-pill"
+        [class.wb-pill--ok]="isIntegrityOk()"
+        [class.wb-pill--warn]="isIntegrityWarn()"
+        [class.wb-pill--fail]="statusIntegrity() === 'Failed'"
+      >
+        <i class="bi" [ngClass]="integrityIcon()"></i>
+        {{ integrityLabel() }}
+      </strong>
+    </div>
+  </div>
+
+  <app-progress-indicator
+    *ngIf="processing()"
+    class="wb-progress"
+    [current]="progressCurrent()"
+    [total]="progressTotal()"
+    [message]="progressMessage()"
+  />
+  <div class="wb-cancel" *ngIf="processing()">
+    <button type="button" class="btn btn-sm btn-outline-primary" (click)="cancel()">Cancel</button>
+  </div>
+
+  <div class="wb-grid">
+    <!-- 1. Source -->
+    <article class="wb-col">
+      <header class="wb-col__head">
+        <div class="wb-col__title">
+          <span class="wb-col__num">1</span>
+          <div>
+            <div class="wb-col__kicker"><i class="bi bi-image"></i> Source</div>
+            <h2>Source Image</h2>
+          </div>
+        </div>
+        <p>Original input image. Decomposed into QR modules.</p>
+      </header>
+
+      <app-file-upload
+        *ngIf="!file()"
+        title="Drop source image"
+        subtitle="PNG, JPG, JPEG, WEBP"
+        [disabled]="processing()"
+        (filesSelected)="onEncodeFiles($event)"
+      />
+
+      <ng-container *ngIf="file() as f">
+        <app-image-preview [src]="previewUrl()" [alt]="f.name" />
+        <div class="wb-meta">
+          <div class="wb-meta__row">
+            <span>Image name</span>
+            <strong>{{ f.name }}</strong>
+          </div>
+          <div class="wb-meta__row" *ngIf="dimensions() as d">
+            <span>Dimensions</span>
+            <strong>{{ d.width }} × {{ d.height }} px</strong>
+          </div>
+          <div class="wb-meta__row">
+            <span>Format</span>
+            <strong>{{ formatLabel(f) }}</strong>
+          </div>
+          <div class="wb-meta__row">
+            <span>Size</span>
+            <strong>{{ formatBytes(f.size) }}</strong>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline-primary btn-sm mt-2" [disabled]="processing()" (click)="removeSource()">
+          Remove image
+        </button>
+      </ng-container>
+
+      <div class="wb-methods">
+        <button type="button" class="wb-method" [class.active]="encodingMode() === 'BINARY'" [disabled]="processing()" (click)="encodingMode.set('BINARY')">
+          <i class="bi bi-file-binary"></i>
+          <div>
+            <strong>Binary</strong>
+            <span>Exact bytes + SHA-256</span>
+          </div>
+        </button>
+        <button type="button" class="wb-method" [class.active]="encodingMode() === 'TILE'" [disabled]="processing()" (click)="encodingMode.set('TILE')">
+          <i class="bi bi-grid-3x3-gap"></i>
+          <div>
+            <strong>Tile</strong>
+            <span>Visual grid modules</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="wb-config" *ngIf="encodingMode() === 'BINARY'">
+        <label class="form-label">Max QR modules</label>
+        <input type="number" class="form-control form-control-sm" [ngModel]="binaryConfig().maxQrCount" (ngModelChange)="updateBinary('maxQrCount', clampMaxQr(+$event))" [disabled]="processing()" min="1" max="32" />
+        <label class="form-label mt-2">Error correction</label>
+        <select class="form-select form-select-sm" [ngModel]="binaryConfig().errorCorrection" (ngModelChange)="updateBinary('errorCorrection', $event)" [disabled]="processing()">
+          <option value="L">L</option>
+          <option value="M">M</option>
+          <option value="Q">Q</option>
+          <option value="H">H</option>
+        </select>
+      </div>
+
+      <div class="wb-config" *ngIf="encodingMode() === 'TILE'">
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">Rows</label>
+            <input type="number" class="form-control form-control-sm" [ngModel]="tileConfig().rows" (ngModelChange)="updateTile('rows', +$event)" [disabled]="processing()" min="1" max="16" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Cols</label>
+            <input type="number" class="form-control form-control-sm" [ngModel]="tileConfig().columns" (ngModelChange)="updateTile('columns', +$event)" [disabled]="processing()" min="1" max="16" />
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary w-100 mt-3" [disabled]="!file() || processing()" (click)="generate()">
+        <i class="bi bi-qr-code me-1"></i> Generate QR set
+      </button>
+
+      <div class="wb-note">
+        <i class="bi bi-info-circle"></i>
+        <span>This image will be decomposed into a set of QR modules for storage or transmission.</span>
+      </div>
+    </article>
+
+    <!-- 2. QR Set -->
+    <article class="wb-col">
+      <header class="wb-col__head">
+        <div class="wb-col__title">
+          <span class="wb-col__num">2</span>
+          <div>
+            <div class="wb-col__kicker"><i class="bi bi-grid-3x3"></i> Modules</div>
+            <h2>QR Set Gallery</h2>
+          </div>
+        </div>
+        <p>Decomposed QR modules. Each module is self-contained and verifiable.</p>
+      </header>
+
+      <div class="wb-decode-upload" *ngIf="!codes().length">
+        <app-file-upload
+          [multiple]="true"
+          title="Or drop QR images to decode"
+          subtitle="Upload a generated QR set in any order"
+          [disabled]="processing()"
+          (filesSelected)="onDecodeFiles($event)"
+        />
+      </div>
+
+      <div *ngIf="!codes().length && !selectedSession()" class="wb-empty">
+        <i class="bi bi-qr-code-scan"></i>
+        <p>Generate from a source image, or upload QR modules to rebuild.</p>
+      </div>
+
+      <ng-container *ngIf="codes().length">
+        <div class="wb-gallery-bar">
+          <div class="wb-stat">
+            <i class="bi bi-collection"></i>
+            <div>
+              <strong>{{ codes().length }} QR modules</strong>
+              <span>Complete set</span>
+            </div>
+          </div>
+          <div class="wb-stat" *ngIf="summary() as s">
+            <i class="bi bi-hdd"></i>
+            <div>
+              <strong>{{ formatBytes(s.fileSize) }}</strong>
+              <span>Total payload</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-accent btn-sm" (click)="downloadZip()">
+            <i class="bi bi-file-zip me-1"></i> ZIP
+          </button>
+        </div>
+
+        <div class="wb-qr-grid">
+          <app-qr-preview *ngFor="let code of codes()" [code]="code" />
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="!codes().length && selectedSession() as session">
+        <div class="wb-gallery-bar">
+          <div class="wb-stat">
+            <i class="bi bi-collection"></i>
+            <div>
+              <strong>{{ session.receivedCodes }}/{{ session.totalCodes }}</strong>
+              <span>Modules received</span>
+            </div>
+          </div>
+        </div>
+        <div class="wb-slot-grid mb-3">
+          <div
+            *ngFor="let slot of session.slots"
+            class="iq-slot"
+            [class.iq-slot--received]="slot.status === 'received'"
+            [class.iq-slot--missing]="slot.status === 'missing'"
+            [class.iq-slot--duplicate]="slot.status === 'duplicate'"
+          >
+            {{ slot.index + 1 }}
+          </div>
+        </div>
+        <div class="alert alert-warning py-2" *ngIf="session.missingCodes.length">
+          Missing: {{ missingLabel(session.missingCodes) }}
+        </div>
+        <div class="mt-2" *ngIf="sessions().length > 1">
+          <label class="form-label">Session</label>
+          <select class="form-select form-select-sm" [ngModel]="selectedSession()?.sessionId" (ngModelChange)="selectSession($event)">
+            <option *ngFor="let s of sessions()" [ngValue]="s.sessionId">
+              {{ s.sessionId.slice(0, 8) }}… · {{ s.receivedCodes }}/{{ s.totalCodes }}
+            </option>
+          </select>
+        </div>
+        <div class="form-check mt-2" *ngIf="session.mode === 'TILE'">
+          <input class="form-check-input" type="checkbox" id="incompletePreview" [ngModel]="allowIncompletePreview()" (ngModelChange)="allowIncompletePreview.set($event)" />
+          <label class="form-check-label" for="incompletePreview">Allow incomplete tile preview</label>
+        </div>
+      </ng-container>
+
+      <div class="wb-note">
+        <i class="bi bi-lock"></i>
+        <span>Each QR module can include Reed-Solomon error correction and SHA-256 checksums.</span>
+      </div>
+    </article>
+
+    <!-- 3. Reconstructed -->
+    <article class="wb-col">
+      <header class="wb-col__head">
+        <div class="wb-col__title">
+          <span class="wb-col__num">3</span>
+          <div>
+            <div class="wb-col__kicker"><i class="bi bi-image-fill"></i> Output</div>
+            <h2>Reconstructed Output</h2>
+          </div>
+        </div>
+        <p>Reassembled from QR set. Integrity checked when binary mode is used.</p>
+      </header>
+
+      <div *ngIf="!result() && !fittedPreviewUrl() && !summary()" class="wb-empty">
+        <i class="bi bi-box-seam"></i>
+        <p>Output appears after generate or reconstruct.</p>
+      </div>
+
+      <ng-container *ngIf="!result() && (fittedPreviewUrl() || summary())">
+        <app-image-preview
+          *ngIf="fittedPreviewUrl() || previewUrl()"
+          [src]="fittedPreviewUrl() || previewUrl()"
+          alt="Encoded preview"
+        />
+        <div class="wb-status-row">
+          <span>Reconstruction status</span>
+          <strong class="wb-pill wb-pill--ok"><i class="bi bi-check-circle-fill"></i> Ready</strong>
+        </div>
+        <div class="wb-metrics" *ngIf="summary()?.mode === 'BINARY'">
+          <div><span>Integrity</span><strong>SHA-256</strong></div>
+          <div><span>Mode</span><strong>Binary</strong></div>
+          <div><span>Modules</span><strong>{{ codes().length }}</strong></div>
+        </div>
+        <div class="wb-meta" *ngIf="summary() as s">
+          <div class="wb-meta__row"><span>File</span><strong>{{ s.fileName }}</strong></div>
+          <div class="wb-meta__row" *ngIf="s.width && s.height"><span>Dimensions</span><strong>{{ s.width }} × {{ s.height }}</strong></div>
+          <div class="wb-meta__row"><span>Payload</span><strong>{{ formatBytes(s.fileSize) }}</strong></div>
+        </div>
+        <ul class="wb-notes-list" *ngIf="summary()?.qualityNotes?.length">
+          <li *ngFor="let note of summary()!.qualityNotes">{{ note }}</li>
+        </ul>
+        <div class="wb-note">
+          <i class="bi bi-shield-check"></i>
+          <span>Encode complete. Download the QR ZIP, then rebuild anytime from column 2 uploads.</span>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="result() as r">
+        <div class="wb-status-row">
+          <span>Reconstruction status</span>
+          <strong class="wb-pill" [class.wb-pill--ok]="r.success" [class.wb-pill--fail]="!r.success">
+            <i class="bi" [class.bi-check-circle-fill]="r.success" [class.bi-x-circle-fill]="!r.success"></i>
+            {{ r.success ? (r.exactByteMatch ? 'Success' : 'Visual OK') : 'Failed' }}
+          </strong>
+        </div>
+
+        <app-image-preview *ngIf="r.previewUrl" [src]="r.previewUrl" alt="Reconstructed" />
+
+        <div class="wb-metrics" *ngIf="r.success && r.exactByteMatch">
+          <div><span>PSNR</span><strong>∞ dB</strong></div>
+          <div><span>SSIM</span><strong>1.0000</strong></div>
+          <div><span>Pixel match</span><strong>100%</strong></div>
+        </div>
+
+        <div class="wb-meta" *ngIf="r.success">
+          <div class="wb-meta__row"><span>File</span><strong>{{ r.fileName }}</strong></div>
+          <div class="wb-meta__row"><span>MIME</span><strong>{{ r.mimeType }}</strong></div>
+          <div class="wb-meta__row"><span>Size</span><strong>{{ formatBytes(r.fileSize) }}</strong></div>
+          <div class="wb-meta__row" *ngIf="r.width && r.height"><span>Dimensions</span><strong>{{ r.width }} × {{ r.height }}</strong></div>
+        </div>
+
+        <div class="alert alert-danger py-2" *ngIf="!r.success">{{ r.errorMessage }}</div>
+
+        <button type="button" class="btn btn-accent w-100 mt-2" *ngIf="r.blob" (click)="downloadResult()">
+          <i class="bi bi-download me-1"></i> Download reconstructed image
+        </button>
+
+        <div class="wb-note" *ngIf="r.success && r.exactByteMatch">
+          <i class="bi bi-shield-fill-check"></i>
+          <span>Reconstructed output matches the source image exactly. Integrity verified.</span>
+        </div>
+        <div class="wb-note" *ngIf="r.success && !r.exactByteMatch">
+          <i class="bi bi-shield"></i>
+          <span>Visual reconstruction complete. Tile mode does not claim byte-exact match.</span>
+        </div>
+      </ng-container>
+
+      <button
+        type="button"
+        class="btn btn-primary w-100 mt-3"
+        *ngIf="selectedSession() && !result()"
+        [disabled]="processing() || (!selectedSession()!.isComplete && !(selectedSession()!.mode === 'TILE' && allowIncompletePreview()))"
+        (click)="reconstruct()"
+      >
+        <i class="bi bi-arrow-repeat me-1"></i> Reconstruct image
+      </button>
+    </article>
+  </div>
+</section>

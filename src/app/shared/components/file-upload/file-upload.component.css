@@ -3,14 +3,16 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  min-height: 180px;
+  gap: 0.4rem;
+  min-height: 176px;
   padding: 1.5rem;
-  border: 2px dashed var(--iq-border-strong);
-  border-radius: var(--iq-radius);
-  background: rgba(255, 255, 255, 0.55);
+  border: 1.5px dashed var(--iq-border-strong);
+  border-radius: 0.9rem;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.45)),
+    #fff;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
 }
 
 .iq-upload input {
@@ -19,7 +21,8 @@
 
 .iq-upload--active {
   border-color: var(--iq-navy);
-  background: rgba(10, 37, 64, 0.04);
+  background: rgba(11, 31, 54, 0.04);
+  transform: translateY(-1px);
 }
 
 .iq-upload--disabled {
@@ -28,23 +31,24 @@
 }
 
 .iq-upload__icon {
-  width: 42px;
-  height: 42px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--iq-navy);
   color: #fff;
-  font-size: 1.1rem;
-  margin-bottom: 0.35rem;
+  font-size: 1.25rem;
+  margin-bottom: 0.25rem;
+  box-shadow: 0 10px 20px rgba(11, 31, 54, 0.18);
 }
 
 .iq-upload__title {
-  font-weight: 650;
+  font-weight: 750;
   color: var(--iq-navy);
 }
 
 .iq-upload__subtitle {
   color: var(--iq-muted);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }

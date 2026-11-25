@@ -1,10 +1,12 @@
 <article class="iq-qr-card">
-  <img [src]="code.dataUrl" [alt]="'QR code ' + code.label" />
-  <div class="iq-qr-card__meta">
-    <div class="fw-semibold">{{ code.label }}</div>
-    <div class="text-muted small">{{ abbreviate(code.sessionId) }}</div>
+  <div class="iq-qr-card__badge" aria-hidden="true">{{ code.index + 1 }}</div>
+  <div class="iq-qr-card__frame">
+    <img [src]="code.dataUrl" [alt]="'QR module ' + (code.index + 1)" />
   </div>
-  <button type="button" class="btn btn-sm btn-outline-primary w-100" (click)="onDownload()">
-    Download
+  <div class="iq-qr-card__meta">
+    <div class="iq-qr-card__label">QR module {{ code.index + 1 }}/{{ code.total }}</div>
+  </div>
+  <button type="button" class="iq-qr-card__dl" (click)="onDownload()" title="Download PNG">
+    <i class="bi bi-download"></i>
   </button>
 </article>
