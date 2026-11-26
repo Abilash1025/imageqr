@@ -101,15 +101,82 @@
   letter-spacing: 0.04em;
 }
 
-.iq-toasts {
-  padding: 0.85rem 1.35rem 0;
-  display: grid;
+/* One button that resets source, QR modules and output */
+.iq-hero__clear {
+  display: inline-flex;
+  align-items: center;
   gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.iq-hero__clear:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.iq-hero__clear:focus-visible {
+  outline: 2px solid #9fe0b8;
+  outline-offset: 2px;
+}
+
+.iq-hero__clear:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .iq-app__main {
   flex: 1;
   padding: 1.1rem 1.35rem 1.6rem;
+}
+
+@media (min-width: 1101px) {
+  .iq-app {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .iq-hero {
+    padding: 0.8rem 1.25rem;
+    gap: 1rem;
+  }
+
+  .iq-hero__mark {
+    width: 44px;
+    height: 44px;
+    font-size: 1.3rem;
+  }
+
+  .iq-hero__name {
+    font-size: 1.6rem;
+  }
+
+  .iq-hero__sub {
+    margin-top: 0.2rem;
+  }
+
+  .iq-hero__pitch {
+    font-size: 0.86rem;
+  }
+
+  .iq-hero__promise {
+    padding: 0.4rem 0.75rem;
+  }
+
+  .iq-app__main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0.75rem 1rem 1rem;
+  }
 }
 
 @media (max-width: 980px) {
@@ -122,7 +189,8 @@
     display: none;
   }
 
-  .iq-hero__promise {
+  .iq-hero__promise,
+  .iq-hero__clear {
     justify-self: start;
   }
 }

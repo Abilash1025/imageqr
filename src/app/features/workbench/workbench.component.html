@@ -2,54 +2,56 @@
   <!-- Status strip -->
   <div class="wb-status">
     <div class="wb-status__item">
-      <span>Session ID</span>
-      <div class="wb-status__row">
-        <strong>{{ statusSession() ? abbreviateSessionId(statusSession()!) : '—' }}</strong>
-        <button
-          type="button"
-          class="wb-icon-btn"
-          *ngIf="statusSession()"
-          (click)="copySession()"
-          title="Copy session ID"
-        >
-          <i class="bi bi-clipboard"></i>
-        </button>
-      </div>
-    </div>
-
-    <div class="wb-status__item">
       <span>QR modules</span>
       <strong>{{ statusQrCount() }}</strong>
     </div>
 
-    <div class="wb-status__item wb-status__item--integrity">
-      <span><i class="bi bi-shield-check"></i> Integrity</span>
-      <strong
-        class="wb-pill"
-        [class.wb-pill--ok]="isIntegrityOk()"
-        [class.wb-pill--warn]="isIntegrityWarn()"
-        [class.wb-pill--fail]="statusIntegrity() === 'Failed'"
-      >
-        <i class="bi" [ngClass]="integrityIcon()"></i>
-        {{ integrityLabel() }}
-      </strong>
+    <div class="wb-status__item">
+      <span><i class="bi bi-speedometer2"></i> Frequency</span>
+      <strong>{{ statusFrequency() }}</strong>
+    </div>
+
+    <div class="wb-status__item wb-status__item--next">
+      <div class="wb-next" [ngClass]="'wb-next--' + nextStep().tone" [attr.title]="nextStep().text">
+        <span class="wb-next__icon" aria-hidden="true">
+          <i class="bi" [ngClass]="nextStep().icon"></i>
+        </span>
+        <span class="wb-next__label">Next step</span>
+        <span class="wb-next__text">{{ nextStep().text }}</span>
+      </div>
     </div>
   </div>
 
-  <app-progress-indicator
-    *ngIf="processing()"
-    class="wb-progress"
-    [current]="progressCurrent()"
-    [total]="progressTotal()"
-    [message]="progressMessage()"
-  />
-  <div class="wb-cancel" *ngIf="processing()">
-    <button type="button" class="btn btn-sm btn-outline-primary" (click)="cancel()">Cancel</button>
-  </div>
+  <!-- Shared progress block; rendered inside the column doing the work -->
+  <ng-template #progressBlock>
+    <app-progress-indicator
+      class="wb-progress"
+      [current]="progressCurrent()"
+      [total]="progressTotal()"
+      [message]="progressMessage()"
+    />
+    <button type="button" class="btn btn-sm btn-outline-primary wb-cancel" (click)="cancel()">Cancel</button>
+  </ng-template>
+
+  <!-- Messages for one column; the app uses inline notices instead of floating toasts -->
+  <ng-template #noticeList let-zone>
+    <div
+      class="wb-notice"
+      *ngFor="let notice of noticesFor(zone); let i = index"
+      [ngClass]="'wb-notice--' + notice.kind"
+      [attr.role]="notice.kind === 'danger' ? 'alert' : 'status'"
+    >
+      <i class="bi" [ngClass]="noticeIcon(notice.kind)"></i>
+      <span class="wb-notice__text">{{ notice.text }}</span>
+      <button type="button" class="wb-notice__close" (click)="dismissNotice(zone, i)" aria-label="Dismiss message">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </ng-template>
 
   <div class="wb-grid">
     <!-- 1. Source -->
-    <article class="wb-col">
+    <article class="wb-col wb-col--split">
       <header class="wb-col__head">
         <div class="wb-col__title">
           <span class="wb-col__num">1</span>
@@ -61,88 +63,99 @@
         <p>Original input image. Decomposed into QR modules.</p>
       </header>
 
-      <app-file-upload
-        *ngIf="!file()"
-        title="Drop source image"
-        subtitle="PNG, JPG, JPEG, WEBP"
-        [disabled]="processing()"
-        (filesSelected)="onEncodeFiles($event)"
-      />
+      <div class="wb-col__body">
+        <ng-container *ngIf="processing() && processingZone() === 'encode'" [ngTemplateOutlet]="progressBlock" />
+        <ng-container [ngTemplateOutlet]="noticeList" [ngTemplateOutletContext]="{ $implicit: 'source' }" />
 
-      <ng-container *ngIf="file() as f">
-        <app-image-preview [src]="previewUrl()" [alt]="f.name" />
-        <div class="wb-meta">
-          <div class="wb-meta__row">
-            <span>Image name</span>
-            <strong>{{ f.name }}</strong>
+        <app-file-upload
+          *ngIf="!file()"
+          title="Drop source image"
+          subtitle="PNG, JPG, JPEG, WEBP"
+          [disabled]="processing()"
+          (filesSelected)="onEncodeFiles($event)"
+        />
+
+        <ng-container *ngIf="file() as f">
+          <app-image-preview
+            label="Source"
+            [src]="previewUrl()"
+            [alt]="f.name"
+            [removable]="!processing()"
+            (removed)="removeSource()"
+          />
+          <div class="wb-meta">
+            <div class="wb-meta__row">
+              <span>Image name</span>
+              <strong [attr.title]="f.name">{{ f.name }}</strong>
+            </div>
+            <div class="wb-meta__row" *ngIf="dimensions() as d">
+              <span>Dimensions</span>
+              <strong>{{ d.width }} × {{ d.height }} px</strong>
+            </div>
+            <div class="wb-meta__row">
+              <span>Format</span>
+              <strong>{{ formatLabel(f) }}</strong>
+            </div>
+            <div class="wb-meta__row">
+              <span>Size</span>
+              <strong>{{ formatBytes(f.size) }}</strong>
+            </div>
           </div>
-          <div class="wb-meta__row" *ngIf="dimensions() as d">
-            <span>Dimensions</span>
-            <strong>{{ d.width }} × {{ d.height }} px</strong>
-          </div>
-          <div class="wb-meta__row">
-            <span>Format</span>
-            <strong>{{ formatLabel(f) }}</strong>
-          </div>
-          <div class="wb-meta__row">
-            <span>Size</span>
-            <strong>{{ formatBytes(f.size) }}</strong>
+        </ng-container>
+
+        <div class="wb-methods">
+          <button type="button" class="wb-method" [class.active]="encodingMode() === 'BINARY'" [disabled]="processing()" (click)="encodingMode.set('BINARY')">
+            <i class="bi bi-file-binary"></i>
+            <div>
+              <strong>Binary</strong>
+              <span>Exact bytes + SHA-256</span>
+            </div>
+          </button>
+          <button type="button" class="wb-method" [class.active]="encodingMode() === 'TILE'" [disabled]="processing()" (click)="encodingMode.set('TILE')">
+            <i class="bi bi-grid-3x3-gap"></i>
+            <div>
+              <strong>Tile</strong>
+              <span>Visual grid modules</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="wb-config" *ngIf="encodingMode() === 'BINARY'">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label">Max QR modules</label>
+              <input type="number" class="form-control form-control-sm" [ngModel]="binaryConfig().maxQrCount" (ngModelChange)="updateBinary('maxQrCount', clampMaxQr(+$event))" [disabled]="processing()" min="1" max="32" />
+            </div>
+            <div class="col-6">
+              <label class="form-label">Error correction</label>
+              <select class="form-select form-select-sm" [ngModel]="binaryConfig().errorCorrection" (ngModelChange)="updateBinary('errorCorrection', $event)" [disabled]="processing()">
+                <option value="L">L</option>
+                <option value="M">M</option>
+                <option value="Q">Q</option>
+                <option value="H">H</option>
+              </select>
+            </div>
           </div>
         </div>
-        <button type="button" class="btn btn-outline-primary btn-sm mt-2" [disabled]="processing()" (click)="removeSource()">
-          Remove image
-        </button>
-      </ng-container>
 
-      <div class="wb-methods">
-        <button type="button" class="wb-method" [class.active]="encodingMode() === 'BINARY'" [disabled]="processing()" (click)="encodingMode.set('BINARY')">
-          <i class="bi bi-file-binary"></i>
-          <div>
-            <strong>Binary</strong>
-            <span>Exact bytes + SHA-256</span>
-          </div>
-        </button>
-        <button type="button" class="wb-method" [class.active]="encodingMode() === 'TILE'" [disabled]="processing()" (click)="encodingMode.set('TILE')">
-          <i class="bi bi-grid-3x3-gap"></i>
-          <div>
-            <strong>Tile</strong>
-            <span>Visual grid modules</span>
-          </div>
-        </button>
-      </div>
-
-      <div class="wb-config" *ngIf="encodingMode() === 'BINARY'">
-        <label class="form-label">Max QR modules</label>
-        <input type="number" class="form-control form-control-sm" [ngModel]="binaryConfig().maxQrCount" (ngModelChange)="updateBinary('maxQrCount', clampMaxQr(+$event))" [disabled]="processing()" min="1" max="32" />
-        <label class="form-label mt-2">Error correction</label>
-        <select class="form-select form-select-sm" [ngModel]="binaryConfig().errorCorrection" (ngModelChange)="updateBinary('errorCorrection', $event)" [disabled]="processing()">
-          <option value="L">L</option>
-          <option value="M">M</option>
-          <option value="Q">Q</option>
-          <option value="H">H</option>
-        </select>
-      </div>
-
-      <div class="wb-config" *ngIf="encodingMode() === 'TILE'">
-        <div class="row g-2">
-          <div class="col-6">
-            <label class="form-label">Rows</label>
-            <input type="number" class="form-control form-control-sm" [ngModel]="tileConfig().rows" (ngModelChange)="updateTile('rows', +$event)" [disabled]="processing()" min="1" max="16" />
-          </div>
-          <div class="col-6">
-            <label class="form-label">Cols</label>
-            <input type="number" class="form-control form-control-sm" [ngModel]="tileConfig().columns" (ngModelChange)="updateTile('columns', +$event)" [disabled]="processing()" min="1" max="16" />
+        <div class="wb-config" *ngIf="encodingMode() === 'TILE'">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label">Rows</label>
+              <input type="number" class="form-control form-control-sm" [ngModel]="tileConfig().rows" (ngModelChange)="updateTile('rows', +$event)" [disabled]="processing()" min="1" max="16" />
+            </div>
+            <div class="col-6">
+              <label class="form-label">Cols</label>
+              <input type="number" class="form-control form-control-sm" [ngModel]="tileConfig().columns" (ngModelChange)="updateTile('columns', +$event)" [disabled]="processing()" min="1" max="16" />
+            </div>
           </div>
         </div>
       </div>
 
-      <button type="button" class="btn btn-primary w-100 mt-3" [disabled]="!file() || processing()" (click)="generate()">
-        <i class="bi bi-qr-code me-1"></i> Generate QR set
-      </button>
-
-      <div class="wb-note">
-        <i class="bi bi-info-circle"></i>
-        <span>This image will be decomposed into a set of QR modules for storage or transmission.</span>
+      <div class="wb-col__action">
+        <button type="button" class="btn btn-primary w-100" [disabled]="!file() || processing()" (click)="generate()">
+          <i class="bi bi-qr-code me-1"></i> Generate QR set
+        </button>
       </div>
     </article>
 
@@ -159,11 +172,16 @@
         <p>Decomposed QR modules. Each module is self-contained and verifiable.</p>
       </header>
 
+      <ng-container *ngIf="processing() && processingZone() === 'scan'" [ngTemplateOutlet]="progressBlock" />
+
+      <ng-container [ngTemplateOutlet]="noticeList" [ngTemplateOutletContext]="{ $implicit: 'gallery' }" />
+
       <div class="wb-decode-upload" *ngIf="!codes().length">
         <app-file-upload
           [multiple]="true"
-          title="Or drop QR images to decode"
-          subtitle="Upload a generated QR set in any order"
+          accept="image/png,image/jpeg,image/webp,.zip,application/zip,application/x-zip-compressed"
+          title="Drop QR images or ZIP"
+          subtitle="PNG / JPG / WEBP modules, or an ImageQR ZIP export"
           [disabled]="processing()"
           (filesSelected)="onDecodeFiles($event)"
         />
@@ -171,7 +189,7 @@
 
       <div *ngIf="!codes().length && !selectedSession()" class="wb-empty">
         <i class="bi bi-qr-code-scan"></i>
-        <p>Generate from a source image, or upload QR modules to rebuild.</p>
+        <p>Generate from a source image, or upload QR modules / a ZIP to rebuild.</p>
       </div>
 
       <ng-container *ngIf="codes().length">
@@ -257,6 +275,9 @@
         <p>Reassembled from QR set. Integrity checked when binary mode is used.</p>
       </header>
 
+      <ng-container *ngIf="processing() && processingZone() === 'rebuild'" [ngTemplateOutlet]="progressBlock" />
+      <ng-container [ngTemplateOutlet]="noticeList" [ngTemplateOutletContext]="{ $implicit: 'output' }" />
+
       <div *ngIf="!result() && !fittedPreviewUrl() && !summary()" class="wb-empty">
         <i class="bi bi-box-seam"></i>
         <p>Output appears after generate or reconstruct.</p>
@@ -265,6 +286,7 @@
       <ng-container *ngIf="!result() && (fittedPreviewUrl() || summary())">
         <app-image-preview
           *ngIf="fittedPreviewUrl() || previewUrl()"
+          label="Encoded preview"
           [src]="fittedPreviewUrl() || previewUrl()"
           alt="Encoded preview"
         />
@@ -282,13 +304,15 @@
           <div class="wb-meta__row" *ngIf="s.width && s.height"><span>Dimensions</span><strong>{{ s.width }} × {{ s.height }}</strong></div>
           <div class="wb-meta__row"><span>Payload</span><strong>{{ formatBytes(s.fileSize) }}</strong></div>
         </div>
-        <ul class="wb-notes-list" *ngIf="summary()?.qualityNotes?.length">
-          <li *ngFor="let note of summary()!.qualityNotes">{{ note }}</li>
-        </ul>
-        <div class="wb-note">
-          <i class="bi bi-shield-check"></i>
-          <span>Encode complete. Download the QR ZIP, then rebuild anytime from column 2 uploads.</span>
-        </div>
+        <details class="wb-details" *ngIf="summary()?.qualityNotes?.length">
+          <summary>
+            <i class="bi bi-info-circle"></i>
+            Quality notes ({{ summary()!.qualityNotes.length }})
+          </summary>
+          <ul class="wb-notes-list">
+            <li *ngFor="let note of summary()!.qualityNotes">{{ note }}</li>
+          </ul>
+        </details>
       </ng-container>
 
       <ng-container *ngIf="result() as r">
@@ -300,7 +324,7 @@
           </strong>
         </div>
 
-        <app-image-preview *ngIf="r.previewUrl" [src]="r.previewUrl" alt="Reconstructed" />
+        <app-image-preview *ngIf="r.previewUrl" label="Reconstructed" [src]="r.previewUrl" alt="Reconstructed" />
 
         <div class="wb-metrics" *ngIf="r.success && r.exactByteMatch">
           <div><span>PSNR</span><strong>∞ dB</strong></div>

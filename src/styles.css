@@ -3,10 +3,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --iq-page: #f7f2e8;
-  --iq-cream: #f3ebdc;
-  --iq-cream-deep: #e8dfce;
-  --iq-card: #f1e8d7;
+  --iq-page: #ffffff;
+  --iq-cream: #ffffff;
+  --iq-cream-deep: #f5f7fa;
+  --iq-card: #ffffff;
   --iq-navy: #0b1f36;
   --iq-navy-soft: #163556;
   --iq-ink: #0f2438;
@@ -14,8 +14,8 @@
   --iq-accent-soft: #d8e6fb;
   --iq-text: #12263a;
   --iq-muted: #5c6a7a;
-  --iq-border: #d7cdb8;
-  --iq-border-strong: #b9ae97;
+  --iq-border: #dfe4eb;
+  --iq-border-strong: #c3cad5;
   --iq-line: rgba(11, 31, 54, 0.12);
   --iq-success: #1b7a4a;
   --iq-success-soft: #d9f0e3;
@@ -39,6 +39,14 @@
 html,
 body {
   min-height: 100%;
+}
+
+@media (min-width: 1101px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
 }
 
 body {

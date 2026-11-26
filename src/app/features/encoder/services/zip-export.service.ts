@@ -3,13 +3,14 @@ import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
 import { GeneratedQRCode } from '../../../core/models/qr-payload.model';
 import { EncodeResultSummary } from '../../../core/models/reconstruction-result.model';
-import { downloadBlob } from '../../../shared/utils/file.util';
+import { buildQrSetBaseName, downloadBlob } from '../../../shared/utils/file.util';
 
 @Injectable({ providedIn: 'root' })
 export class ZipExportService {
   async downloadAllAsZip(codes: GeneratedQRCode[], summary: EncodeResultSummary): Promise<void> {
+    const baseName = buildQrSetBaseName(summary.fileName);
     const zip = new JSZip();
-    const folder = zip.folder(`imageqr-${summary.sessionId.slice(0, 8)}`);
+    const folder = zip.folder(baseName);
     if (!folder) {
       throw new Error('Unable to create ZIP folder.');
     }
@@ -41,7 +42,7 @@ export class ZipExportService {
     }
 
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-    downloadBlob(blob, `imageqr-${summary.sessionId.slice(0, 8)}.zip`);
+    downloadBlob(blob, `${baseName}.zip`);
   }
 
   async downloadPrintablePdf(codes: GeneratedQRCode[], summary: EncodeResultSummary): Promise<void> {

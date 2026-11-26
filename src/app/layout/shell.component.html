@@ -16,35 +16,17 @@
       Decompose images into QR modules. Reconstruct originals with verifiable integrity.
     </p>
 
-    <div class="iq-hero__promise">
-      <div class="iq-hero__shield" aria-hidden="true">
-        <i class="bi bi-shield-check"></i>
-      </div>
-      <div>
-        <div class="iq-hero__promise-title">Precision image decomposition</div>
-        <div class="iq-hero__promise-sub">Verifiability by design</div>
-      </div>
-    </div>
-  </header>
-
-  <div class="iq-toasts" *ngIf="notifications.notifications().length">
-    <div
-      *ngFor="let note of notifications.notifications()"
-      class="alert"
-      [ngClass]="{
-        'alert-info': note.kind === 'info',
-        'alert-success': note.kind === 'success',
-        'alert-warning': note.kind === 'warning',
-        'alert-danger': note.kind === 'danger'
-      }"
-      role="status"
+    <button
+      type="button"
+      class="iq-hero__clear"
+      (click)="actions.requestClear()"
+      [disabled]="!actions.canClear()"
+      title="Clear the source image, QR modules and output"
     >
-      <div class="d-flex justify-content-between gap-3">
-        <span>{{ note.message }}</span>
-        <button type="button" class="btn-close" (click)="notifications.dismiss(note.id)"></button>
-      </div>
-    </div>
-  </div>
+      <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+      <span>Clear all</span>
+    </button>
+  </header>
 
   <main class="iq-app__main">
     <router-outlet />

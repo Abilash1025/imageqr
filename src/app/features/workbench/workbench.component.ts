@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
   BinaryEncoderConfig,
@@ -16,13 +17,12 @@ import {
 import { QRSession, ScanSummary } from '../../core/models/qr-session.model';
 import { EncodeResultSummary, ReconstructionResult } from '../../core/models/reconstruction-result.model';
 import { FileSessionService } from '../../core/services/file-session.service';
-import { NotificationService } from '../../core/services/notification.service';
+import { WorkbenchActionsService } from '../../core/services/workbench-actions.service';
 import { FileUploadComponent } from '../../shared/components/file-upload/file-upload.component';
 import { ImagePreviewComponent } from '../../shared/components/image-preview/image-preview.component';
 import { ProgressIndicatorComponent } from '../../shared/components/progress-indicator/progress-indicator.component';
 import { QrPreviewComponent } from '../../shared/components/qr-preview/qr-preview.component';
 import {
-  abbreviateSessionId,
   downloadBlob,
   formatBytes,
   revokeObjectUrl,
@@ -35,8 +35,26 @@ import { TileEncoderService } from '../encoder/services/tile-encoder.service';
 import { ZipExportService } from '../encoder/services/zip-export.service';
 import { QrCollectionService } from '../decoder/services/qr-collection.service';
 import { QrScannerService } from '../decoder/services/qr-scanner.service';
+import { ZipImportService } from '../decoder/services/zip-import.service';
 import { BinaryReconstructionService } from '../reconstruction/services/binary-reconstruction.service';
 import { TileReconstructionService } from '../reconstruction/services/tile-reconstruction.service';
+
+/** Column that owns a message: 1 = source, 2 = QR set gallery, 3 = reconstructed output. */
+export type NoticeZone = 'source' | 'gallery' | 'output';
+
+export type NoticeKind = 'success' | 'warning' | 'danger';
+
+/** Message shown inside a column (the app has no floating toasts). */
+export interface SectionNotice {
+  kind: NoticeKind;
+  text: string;
+}
+
+export interface NextStepHint {
+  icon: string;
+  text: string;
+  tone: 'idle' | 'busy' | 'ok' | 'warn' | 'fail';
+}
 
 @Component({
   selector: 'app-workbench',
@@ -59,14 +77,13 @@ export class WorkbenchComponent implements OnDestroy {
   private readonly zipExport = inject(ZipExportService);
   private readonly scanner = inject(QrScannerService);
   private readonly collection = inject(QrCollectionService);
+  private readonly zipImport = inject(ZipImportService);
   private readonly binaryReconstruction = inject(BinaryReconstructionService);
   private readonly tileReconstruction = inject(TileReconstructionService);
-  private readonly notifications = inject(NotificationService);
   private readonly fileSession = inject(FileSessionService);
+  private readonly actions = inject(WorkbenchActionsService);
 
   readonly formatBytes = formatBytes;
-  readonly abbreviateSessionId = abbreviateSessionId;
-
   readonly encodingMode = signal<EncodingMode>('BINARY');
   readonly binaryConfig = signal<BinaryEncoderConfig>({ ...DEFAULT_BINARY_CONFIG });
   readonly tileConfig = signal<TileEncoderConfig>({ ...DEFAULT_TILE_CONFIG });
@@ -84,15 +101,37 @@ export class WorkbenchComponent implements OnDestroy {
   readonly result = signal<ReconstructionResult | null>(null);
   readonly allowIncompletePreview = signal(false);
 
+  /** Messages per column, rendered inside the column that owns them. */
+  readonly notices = signal<Record<NoticeZone, SectionNotice[]>>({
+    source: [],
+    gallery: [],
+    output: []
+  });
   readonly processing = signal(false);
+  /** Which column owns the current operation, so progress renders there. */
+  readonly processingZone = signal<'encode' | 'scan' | 'rebuild' | null>(null);
   readonly progressCurrent = signal(0);
   readonly progressTotal = signal(0);
   readonly progressMessage = signal('');
   readonly cancelRequested = signal(false);
 
-  readonly statusSession = computed(
-    () => this.summary()?.sessionId ?? this.selectedSession()?.sessionId ?? null
-  );
+  /** Live / last-completed QR throughput in modules per second. */
+  readonly frequencyQps = signal<number | null>(null);
+  private opStartMs = 0;
+
+  readonly statusFrequency = computed(() => {
+    const qps = this.frequencyQps();
+    if (qps == null || !Number.isFinite(qps)) {
+      return '—';
+    }
+    if (qps >= 100) {
+      return `${Math.round(qps)} QR/s`;
+    }
+    if (qps >= 10) {
+      return `${qps.toFixed(1)} QR/s`;
+    }
+    return `${qps.toFixed(2)} QR/s`;
+  });
 
   readonly statusQrCount = computed(() => {
     if (this.codes().length) {
@@ -102,82 +141,60 @@ export class WorkbenchComponent implements OnDestroy {
     return s ? `${s.receivedCodes}/${s.totalCodes}` : '—';
   });
 
-  readonly statusIntegrity = computed(() => {
+  /** True when there is anything for "Clear all" to reset. */
+  private readonly hasContent = computed(
+    () => !!this.file() || this.codes().length > 0 || this.sessions().length > 0 || !!this.result()
+  );
+
+  constructor() {
+    // The header's "Clear all" button is enabled only when there is something to clear and nothing running.
+    effect(() => this.actions.canClear.set(this.hasContent() && !this.processing()));
+    this.actions.clearRequested$.pipe(takeUntilDestroyed()).subscribe(() => this.clearAll());
+  }
+
+  /** Plain-language hint for the user's next action, derived from current state. */
+  readonly nextStep = computed<NextStepHint>(() => {
+    if (this.processing()) {
+      return { icon: 'bi-hourglass-split', text: 'Working… please wait', tone: 'busy' };
+    }
+
     const r = this.result();
-    if (r?.exactByteMatch) {
-      return 'Verified';
+    if (r) {
+      return r.success
+        ? { icon: 'bi-download', text: 'Download your reconstructed image', tone: 'ok' }
+        : { icon: 'bi-x-circle-fill', text: 'Rebuild failed. Check the QR modules', tone: 'fail' };
     }
-    if (r?.success) {
-      return 'Visual OK';
+
+    const session = this.selectedSession();
+    if (session) {
+      const canRebuild = session.isComplete || (session.mode === 'TILE' && this.allowIncompletePreview());
+      return canRebuild
+        ? { icon: 'bi-arrow-repeat', text: 'Click Reconstruct image', tone: 'ok' }
+        : {
+            icon: 'bi-upload',
+            text: `Upload missing QR modules: ${this.missingLabel(session.missingCodes)}`,
+            tone: 'warn'
+          };
     }
-    if (r && !r.success) {
-      return 'Failed';
+
+    if (this.sessions().length > 1) {
+      return { icon: 'bi-list-check', text: 'Pick a session in column 2', tone: 'warn' };
     }
-    if (this.summary()?.mode === 'BINARY') {
-      return 'SHA-256 ready';
+
+    if (this.codes().length) {
+      return { icon: 'bi-file-zip', text: 'Download the ZIP to keep your QR set', tone: 'ok' };
     }
-    if (this.summary()) {
-      return 'Visual tiles';
+
+    if (this.file()) {
+      return { icon: 'bi-qr-code', text: 'Click Generate QR set', tone: 'ok' };
     }
-    if (this.selectedSession()?.isComplete) {
-      return 'Ready to rebuild';
-    }
-    return 'Idle';
+
+    return {
+      icon: 'bi-cloud-arrow-up',
+      text: 'Upload an image to encode, or QR modules to decode',
+      tone: 'idle'
+    };
   });
-
-  isIntegrityOk(): boolean {
-    const v = this.statusIntegrity();
-    return v === 'Verified' || v === 'SHA-256 ready' || v === 'Visual OK';
-  }
-
-  isIntegrityWarn(): boolean {
-    const v = this.statusIntegrity();
-    return v === 'Ready to rebuild' || v === 'Idle' || v === 'Visual tiles';
-  }
-
-  integrityIcon(): string {
-    switch (this.statusIntegrity()) {
-      case 'Verified':
-      case 'SHA-256 ready':
-      case 'Visual OK':
-        return 'bi-check-circle-fill';
-      case 'Failed':
-        return 'bi-x-circle-fill';
-      case 'Ready to rebuild':
-        return 'bi-hourglass-split';
-      case 'Visual tiles':
-        return 'bi-grid-3x3-gap';
-      case 'Idle':
-        return 'bi-dash-circle';
-      default: {
-        const _exhaustive: never = this.statusIntegrity() as never;
-        return _exhaustive;
-      }
-    }
-  }
-
-  integrityLabel(): string {
-    switch (this.statusIntegrity()) {
-      case 'Verified':
-        return 'Verified · All checksums match';
-      case 'SHA-256 ready':
-        return 'SHA-256 ready';
-      case 'Visual OK':
-        return 'Visual reconstruction OK';
-      case 'Failed':
-        return 'Failed';
-      case 'Ready to rebuild':
-        return 'Ready to rebuild';
-      case 'Visual tiles':
-        return 'Visual tiles ready';
-      case 'Idle':
-        return 'Idle';
-      default: {
-        const _exhaustive: never = this.statusIntegrity() as never;
-        return _exhaustive;
-      }
-    }
-  }
 
   formatLabel(file: File): string {
     const type = file.type?.toUpperCase() || '';
@@ -193,17 +210,54 @@ export class WorkbenchComponent implements OnDestroy {
     return type.replace('IMAGE/', '') || 'IMAGE';
   }
 
-  async copySession(): Promise<void> {
-    const id = this.statusSession();
-    if (!id) {
-      return;
+  noticeIcon(kind: NoticeKind): string {
+    switch (kind) {
+      case 'success':
+        return 'bi-check-circle-fill';
+      case 'warning':
+        return 'bi-exclamation-triangle-fill';
+      case 'danger':
+        return 'bi-x-octagon-fill';
+      default: {
+        const _exhaustive: never = kind;
+        return _exhaustive;
+      }
     }
-    try {
-      await navigator.clipboard.writeText(id);
-      this.notifications.success('Session ID copied.');
-    } catch {
-      this.notifications.warning('Could not copy session ID.');
-    }
+  }
+
+  noticesFor(zone: NoticeZone): SectionNotice[] {
+    return this.notices()[zone];
+  }
+
+  dismissNotice(zone: NoticeZone, index: number): void {
+    this.notices.update((all) => ({ ...all, [zone]: all[zone].filter((_, i) => i !== index) }));
+  }
+
+  private notify(zone: NoticeZone, kind: NoticeKind, text: string): void {
+    this.notices.update((all) =>
+      all[zone].some((n) => n.kind === kind && n.text === text)
+        ? all
+        : { ...all, [zone]: [...all[zone], { kind, text }] }
+    );
+  }
+
+  private clearNotices(...zones: NoticeZone[]): void {
+    this.notices.update((all) => {
+      const next = { ...all };
+      for (const zone of zones) {
+        next[zone] = [];
+      }
+      return next;
+    });
+  }
+
+  private summarizeList(items: string[], max = 3): string {
+    const shown = items.slice(0, max).join(', ');
+    return items.length > max ? `${shown} and ${items.length - max} more` : shown;
+  }
+
+  private errorText(err: unknown, fallback: string): string {
+    return err instanceof Error && err.message ? err.message : fallback;
   }
 
   clampMaxQr(value: number): number {
@@ -223,9 +277,10 @@ export class WorkbenchComponent implements OnDestroy {
     if (!selected) {
       return;
     }
+    this.clearNotices('source');
     const error = validateImageFile(selected);
     if (error) {
-      this.notifications.error(error);
+      this.notify('source', 'danger', error);
       return;
     }
     this.clearEncodeResult();
@@ -239,7 +294,8 @@ export class WorkbenchComponent implements OnDestroy {
       const recommended = this.binaryEncoder.resolveChunkSize(selected.name, selected.type, bin);
       this.binaryConfig.set({ ...bin, chunkSize: recommended });
     } catch (err) {
-      this.notifications.error(err instanceof Error ? err.message : 'Failed to load image.');
+      console.error('Failed to load source image', err);
+      this.notify('source', 'danger', this.errorText(err, 'Failed to load image.'));
     }
   }
 
@@ -248,6 +304,7 @@ export class WorkbenchComponent implements OnDestroy {
     this.file.set(null);
     this.previewUrl.set(null);
     this.dimensions.set(null);
+    this.clearNotices('source');
     this.clearEncodeResult();
   }
 
@@ -258,13 +315,16 @@ export class WorkbenchComponent implements OnDestroy {
   async generate(): Promise<void> {
     const file = this.file();
     if (!file) {
-      this.notifications.warning('Upload a source image first.');
+      this.notify('source', 'warning', 'Upload a source image first.');
       return;
     }
     this.processing.set(true);
+    this.processingZone.set('encode');
     this.cancelRequested.set(false);
+    this.clearNotices('source');
     this.clearEncodeResult();
     this.clearDecodeResult();
+    this.beginFrequencyTracking();
     this.progressMessage.set('Starting…');
     this.progressCurrent.set(0);
     this.progressTotal.set(1);
@@ -279,6 +339,7 @@ export class WorkbenchComponent implements OnDestroy {
             this.progressMessage.set(p.message);
             this.progressCurrent.set(p.current);
             this.progressTotal.set(p.total);
+            this.tickFrequency(p.current);
           },
           shouldCancel
         );
@@ -293,9 +354,11 @@ export class WorkbenchComponent implements OnDestroy {
             this.progressMessage.set(`Generating QR ${c} of ${t}`);
             this.progressCurrent.set(c);
             this.progressTotal.set(t);
+            this.tickFrequency(c);
           },
           shouldCancel
         );
+        this.tickFrequency(codes.length);
         this.fittedPreviewUrl.set(encoded.fittedPreviewUrl ?? null);
         const summary: EncodeResultSummary = {
           sessionId: encoded.sessionId,
@@ -314,7 +377,7 @@ export class WorkbenchComponent implements OnDestroy {
         this.summary.set(summary);
         this.codes.set(codes);
         this.fileSession.setEncodeResult(summary, codes);
-        this.notifications.success(`Generated ${codes.length} QR codes.`);
+        this.notify('gallery', 'success', `Generated ${codes.length} QR modules.`);
       } else {
         const encoded = await this.tileEncoder.encode(
           { file, config: this.tileConfig() },
@@ -322,6 +385,7 @@ export class WorkbenchComponent implements OnDestroy {
             this.progressMessage.set(p.message);
             this.progressCurrent.set(p.current);
             this.progressTotal.set(p.total);
+            this.tickFrequency(p.current);
           },
           shouldCancel
         );
@@ -336,9 +400,11 @@ export class WorkbenchComponent implements OnDestroy {
             this.progressMessage.set(`Generating QR ${c} of ${t}`);
             this.progressCurrent.set(c);
             this.progressTotal.set(t);
+            this.tickFrequency(c);
           },
           shouldCancel
         );
+        this.tickFrequency(codes.length);
         const summary: EncodeResultSummary = {
           sessionId: encoded.sessionId,
           mode: 'TILE',
@@ -356,10 +422,11 @@ export class WorkbenchComponent implements OnDestroy {
         this.summary.set(summary);
         this.codes.set(codes);
         this.fileSession.setEncodeResult(summary, codes);
-        this.notifications.success(`Generated ${codes.length} QR codes.`);
+        this.notify('gallery', 'success', `Generated ${codes.length} QR modules.`);
       }
     } catch (err) {
-      this.notifications.error(err instanceof Error ? err.message : 'Encoding failed.');
+      console.error('Encoding failed', err);
+      this.notify('source', 'danger', this.errorText(err, 'Encoding failed.'));
     } finally {
       this.processing.set(false);
       this.cancelRequested.set(false);
@@ -375,42 +442,73 @@ export class WorkbenchComponent implements OnDestroy {
     try {
       await this.zipExport.downloadAllAsZip(codes, summary);
     } catch (err) {
-      this.notifications.error(err instanceof Error ? err.message : 'ZIP export failed.');
+      console.error('ZIP export failed', err);
+      this.notify('gallery', 'danger', this.errorText(err, 'ZIP export failed.'));
     }
   }
 
   async onDecodeFiles(files: File[]): Promise<void> {
-    const images = files.filter((f) => {
-      const err = validateImageFile(f);
-      if (err) {
-        this.notifications.warning(`${f.name}: ${err}`);
-        return false;
-      }
-      return true;
-    });
-    if (!images.length) {
-      this.notifications.error('No valid QR images selected.');
+    if (!files.length) {
       return;
     }
 
     this.clearEncodeResult();
     this.clearDecodeResult();
     this.processing.set(true);
+    this.processingZone.set('scan');
     this.cancelRequested.set(false);
-    this.progressMessage.set('Scanning QR images…');
+    this.beginFrequencyTracking();
+    this.progressMessage.set('Preparing decode files…');
     this.progressCurrent.set(0);
-    this.progressTotal.set(images.length);
+    this.progressTotal.set(1);
 
     try {
+      const { images, zipCount, skipped } = await this.zipImport.expandToImageFiles(files);
+      if (skipped.length) {
+        this.notify('gallery', 'warning', `Skipped: ${this.summarizeList(skipped)}`);
+      }
+
+      const invalid: string[] = [];
+      const validImages = images.filter((f) => {
+        const err = validateImageFile(f);
+        if (err) {
+          invalid.push(`${f.name}: ${err}`);
+          return false;
+        }
+        return true;
+      });
+      if (invalid.length) {
+        this.notify('gallery', 'warning', this.summarizeList(invalid, 2));
+      }
+
+      if (!validImages.length) {
+        this.notify(
+          'gallery',
+          'danger',
+          zipCount
+            ? 'No valid QR images found in the ZIP (or selection).'
+            : 'No valid QR images selected. Upload PNG/JPG/WEBP files or an ImageQR ZIP.'
+        );
+        return;
+      }
+
+      this.progressMessage.set(
+        zipCount ? `Scanning ${validImages.length} QR image(s) from ZIP…` : 'Scanning QR images…'
+      );
+      this.progressCurrent.set(0);
+      this.progressTotal.set(validImages.length);
+
       const items = await this.scanner.scanFiles(
-        images,
+        validImages,
         (current, total) => {
           this.progressCurrent.set(current);
           this.progressTotal.set(total);
           this.progressMessage.set(`Scanned ${current} of ${total}`);
+          this.tickFrequency(current);
         },
         () => this.cancelRequested()
       );
+      this.tickFrequency(items.length);
       const built = this.collection.buildSessions(items);
       this.scanSummary.set(built.summary);
       const sessionList = [...built.sessions.values()];
@@ -421,12 +519,18 @@ export class WorkbenchComponent implements OnDestroy {
         this.selectedSession.set(null);
       }
       if (built.summary.scanned === 0) {
-        this.notifications.warning('No valid ImageQR payloads were found.');
+        this.notify('gallery', 'warning', 'No valid ImageQR payloads were found.');
       } else {
-        this.notifications.success(`Scanned ${built.summary.scanned} valid QR payload(s).`);
+        const sourceNote = zipCount ? ' from ZIP' : '';
+        this.notify(
+          'gallery',
+          'success',
+          `Scanned ${built.summary.scanned} valid QR payload(s)${sourceNote}.`
+        );
       }
     } catch (err) {
-      this.notifications.error(err instanceof Error ? err.message : 'Scanning failed.');
+      console.error('Scanning failed', err);
+      this.notify('gallery', 'danger', this.errorText(err, 'Scanning failed.'));
     } finally {
       this.processing.set(false);
       this.cancelRequested.set(false);
@@ -443,17 +547,20 @@ export class WorkbenchComponent implements OnDestroy {
   }
 
   async reconstruct(): Promise<void> {
+    this.clearNotices('output');
     const session = this.selectedSession();
     if (!session) {
-      this.notifications.warning('Select a session first.');
+      this.notify('output', 'warning', 'Select a session first.');
       return;
     }
     if (!session.isComplete && !(session.mode === 'TILE' && this.allowIncompletePreview())) {
-      this.notifications.error(`Missing QR codes: ${this.missingLabel(session.missingCodes)}`);
+      this.notify('output', 'danger', `Missing QR codes: ${this.missingLabel(session.missingCodes)}`);
       return;
     }
 
     this.processing.set(true);
+    this.processingZone.set('rebuild');
+    this.beginFrequencyTracking();
     this.progressMessage.set('Reconstructing…');
     this.progressCurrent.set(0);
     this.progressTotal.set(1);
@@ -468,17 +575,14 @@ export class WorkbenchComponent implements OnDestroy {
           : await this.tileReconstruction.reconstruct(payloads as TileQRPayload[], {
               allowIncomplete: this.allowIncompletePreview()
             });
+      this.tickFrequency(Math.max(1, payloads.length));
       revokeObjectUrl(this.result()?.previewUrl);
       this.result.set(result);
-      if (result.success) {
-        this.notifications.success(
-          result.exactByteMatch ? 'SHA-256 verified.' : 'Visual reconstruction complete.'
-        );
-      } else {
-        this.notifications.error(result.errorMessage || 'Reconstruction failed.');
-      }
+      // Success and failure details render in the Reconstructed Output column itself
+      // (status pill, metrics, and the result's own error alert).
     } catch (err) {
-      this.notifications.error(err instanceof Error ? err.message : 'Reconstruction failed.');
+      console.error('Reconstruction failed', err);
+      this.notify('output', 'danger', this.errorText(err, 'Reconstruction failed.'));
     } finally {
       this.processing.set(false);
     }
@@ -492,7 +596,32 @@ export class WorkbenchComponent implements OnDestroy {
     downloadBlob(result.blob, result.fileName || 'reconstructed-image');
   }
 
+  private beginFrequencyTracking(): void {
+    this.opStartMs = performance.now();
+    this.frequencyQps.set(null);
+  }
+
+  private tickFrequency(completedUnits: number): void {
+    const elapsedSec = (performance.now() - this.opStartMs) / 1000;
+    if (elapsedSec <= 0 || completedUnits <= 0) {
+      return;
+    }
+    this.frequencyQps.set(completedUnits / elapsedSec);
+  }
+
+  /** Resets the whole workbench: source image, QR modules/sessions, output and notices. */
+  clearAll(): void {
+    if (this.processing()) {
+      return;
+    }
+    this.removeSource();
+    this.clearDecodeResult();
+    this.allowIncompletePreview.set(false);
+    this.frequencyQps.set(null);
+  }
+
   private clearEncodeResult(): void {
+    this.clearNotices('gallery');
     this.codes.set([]);
     this.summary.set(null);
     revokeObjectUrl(this.fittedPreviewUrl());
@@ -502,16 +631,19 @@ export class WorkbenchComponent implements OnDestroy {
   private clearDecodeResultOnly(): void {
     revokeObjectUrl(this.result()?.previewUrl);
     this.result.set(null);
+    this.clearNotices('output');
   }
 
   private clearDecodeResult(): void {
     this.clearDecodeResultOnly();
+    this.clearNotices('gallery');
     this.scanSummary.set(null);
     this.sessions.set([]);
     this.selectedSession.set(null);
   }
 
   ngOnDestroy(): void {
+    this.actions.canClear.set(false);
     revokeObjectUrl(this.previewUrl());
     revokeObjectUrl(this.fittedPreviewUrl());
     revokeObjectUrl(this.result()?.previewUrl);

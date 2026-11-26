@@ -1,4 +1,57 @@
 <figure class="iq-image-preview" *ngIf="src">
-  <img [src]="src" [alt]="alt" />
+  <header class="iq-image-preview__bar">
+    <span class="iq-image-preview__label">{{ label }}</span>
+    <div class="iq-image-preview__tools">
+      <span class="iq-image-preview__dims" *ngIf="dimensionsLabel">{{ dimensionsLabel }}</span>
+      <button
+        type="button"
+        class="iq-image-preview__remove"
+        *ngIf="removable"
+        (click)="removed.emit()"
+        title="Remove image"
+        aria-label="Remove image"
+      >
+        <i class="bi bi-trash3"></i>
+      </button>
+    </div>
+  </header>
+
+  <button
+    type="button"
+    class="iq-image-preview__frame"
+    (click)="open()"
+    [attr.aria-label]="'Open ' + alt + ' full size'"
+    title="Click to view full size"
+  >
+    <img [src]="src" [alt]="alt" (load)="onImageLoad($event)" />
+    <span class="iq-image-preview__zoom" aria-hidden="true">
+      <i class="bi bi-arrows-angle-expand"></i> View
+    </span>
+  </button>
+
   <figcaption *ngIf="caption">{{ caption }}</figcaption>
 </figure>
+
+<div
+  class="iq-lightbox"
+  *ngIf="isOpen() && src"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="alt"
+  (click)="close()"
+>
+  <div class="iq-lightbox__stage" (click)="$event.stopPropagation()">
+    <div class="iq-lightbox__top">
+      <div class="iq-lightbox__title">
+        <span *ngIf="label">{{ label }}</span>
+        <small *ngIf="dimensionsLabel">{{ dimensionsLabel }}</small>
+      </div>
+      <button type="button" class="iq-lightbox__close" (click)="close()" aria-label="Close">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <div class="iq-lightbox__image">
+      <img [src]="src" [alt]="alt" />
+    </div>
+  </div>
+</div>

@@ -52,7 +52,7 @@
 .iq-summary {
   padding: 1rem;
   border-radius: 0.75rem;
-  background: var(--iq-cream);
+  background: #fff;
   border: 1px solid var(--iq-border);
 }
 

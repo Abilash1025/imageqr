@@ -7,18 +7,18 @@
 /* —— Status strip —— */
 .wb-status {
   display: grid;
-  grid-template-columns: 1.4fr 0.8fr 1.4fr;
+  grid-template-columns: 0.6fr 0.8fr 2fr;
   gap: 1rem;
   align-items: center;
   padding: 0.95rem 1.2rem;
-  background: linear-gradient(180deg, #f8f1e4, var(--iq-card));
+  background: #fff;
   border: 1px solid var(--iq-border);
   border-radius: var(--iq-radius);
   box-shadow: var(--iq-shadow);
 }
 
-.wb-status__item span {
-  display: inline-flex;
+.wb-status__item > span {
+  display: flex;
   align-items: center;
   gap: 0.35rem;
   font-size: 0.68rem;
@@ -35,33 +35,98 @@
   font-weight: 750;
 }
 
-.wb-status__row {
+.wb-status__item--next {
+  min-width: 0;
+}
+
+/* One-line pill: [icon badge] NEXT STEP | hint text, tinted by state */
+.wb-next {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-}
-
-.wb-status__item--integrity {
-  justify-self: end;
-  text-align: right;
-}
-
-.wb-icon-btn {
-  width: 1.7rem;
-  height: 1.7rem;
-  border-radius: 0.45rem;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.4rem 0.9rem 0.4rem 0.45rem;
   border: 1px solid var(--iq-border);
-  background: #fff;
-  color: var(--iq-navy);
+  border-radius: 999px;
+  background: #f7f9fc;
+}
+
+.wb-next__icon {
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
-  padding: 0;
+  border-radius: 50%;
+  font-size: 1rem;
+  background: #e8edf2;
+  color: var(--iq-navy);
 }
 
-.wb-icon-btn:hover {
-  background: var(--iq-navy);
-  color: #fff;
-  border-color: var(--iq-navy);
+.wb-next__label {
+  flex-shrink: 0;
+  padding-right: 0.65rem;
+  border-right: 1px solid var(--iq-border);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--iq-muted);
+  white-space: nowrap;
+}
+
+.wb-next__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--iq-navy);
+}
+
+.wb-next--ok {
+  background: #f3fbf6;
+  border-color: #b9e3c9;
+}
+
+.wb-next--ok .wb-next__icon {
+  background: var(--iq-success-soft);
+  color: var(--iq-success);
+}
+
+.wb-next--warn {
+  background: #fffaea;
+  border-color: #f0d889;
+}
+
+.wb-next--warn .wb-next__icon {
+  background: #fff4ce;
+  color: var(--iq-warning);
+}
+
+.wb-next--fail {
+  background: #fff5f4;
+  border-color: #f0b4b1;
+}
+
+.wb-next--fail .wb-next__icon {
+  background: #fde2e1;
+  color: var(--iq-danger);
+}
+
+.wb-next--busy {
+  background: #f3f7ff;
+  border-color: #c4d8fa;
+}
+
+.wb-next--busy .wb-next__icon {
+  background: var(--iq-accent-soft);
+  color: var(--iq-accent);
+}
+
+.wb-next--idle .wb-next__icon {
+  color: var(--iq-muted);
 }
 
 .wb-pill {
@@ -96,9 +161,14 @@
   border-color: #f0b4b1;
 }
 
-.wb-progress,
+.wb-progress {
+  display: block;
+  margin-bottom: 0.6rem;
+}
+
 .wb-cancel {
-  max-width: 420px;
+  align-self: flex-end;
+  margin-bottom: 0.6rem;
 }
 
 /* —— Columns —— */
@@ -114,9 +184,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 28%),
-    var(--iq-card);
+  background: #fff;
   border: 1px solid var(--iq-border);
   border-radius: 1.05rem;
   box-shadow: var(--iq-shadow);
@@ -144,6 +212,17 @@
   font-weight: 800;
   flex-shrink: 0;
   box-shadow: 0 6px 14px rgba(11, 31, 54, 0.22);
+}
+
+/* Column 1 body holds everything above the Generate button */
+.wb-col__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.wb-col__action {
+  margin-top: 0.5rem;
 }
 
 .wb-col__kicker {
@@ -402,6 +481,89 @@
   flex-shrink: 0;
 }
 
+/* Inline outcome message inside a column (replaces floating success toasts) */
+.wb-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.wb-notice > i {
+  flex-shrink: 0;
+}
+
+.wb-notice__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wb-notice__close {
+  flex-shrink: 0;
+  padding: 0.1rem 0.2rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.7rem;
+  opacity: 0.55;
+}
+
+.wb-notice__close:hover {
+  opacity: 1;
+}
+
+.wb-notice--danger {
+  background: #fde2e1;
+  border-color: #f0b4b1;
+  color: var(--iq-danger);
+}
+
+.wb-notice--success {
+  background: var(--iq-success-soft);
+  border-color: #9fd9b8;
+  color: var(--iq-success);
+}
+
+.wb-notice--warning {
+  background: #fff4ce;
+  border-color: #f0d889;
+  color: var(--iq-warning);
+}
+
+.wb-details {
+  margin-top: 0.6rem;
+  border: 1px solid var(--iq-border);
+  border-radius: 0.65rem;
+  background: #fff;
+  padding: 0.45rem 0.7rem;
+}
+
+.wb-details summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--iq-navy);
+  list-style: none;
+}
+
+.wb-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.wb-details[open] summary {
+  margin-bottom: 0.3rem;
+}
+
 .wb-notes-list {
   margin: 0.65rem 0 0;
   padding-left: 1.1rem;
@@ -413,14 +575,198 @@
   margin-bottom: 0.75rem;
 }
 
+/* Desktop: fill the viewport exactly, no page scroll. Columns and gallery scroll internally only if needed. */
+@media (min-width: 1101px) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .wb {
+    flex: 1;
+    min-height: 0;
+    gap: 0.75rem;
+  }
+
+  .wb-status {
+    padding: 0.6rem 1rem;
+  }
+
+  .wb-status__item > span {
+    margin-bottom: 0.15rem;
+  }
+
+  .wb-grid {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .wb-col {
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 0.95rem 1rem;
+    gap: 0.1rem;
+  }
+
+  .wb-col__head h2 {
+    font-size: 1.2rem;
+  }
+
+  .wb-col__head p {
+    font-size: 0.82rem;
+    margin: 0.25rem 0 0.6rem;
+  }
+
+  /* Columns are sized to fit the screen; if content ever runs taller,
+     the column itself scrolls instead of clipping or pushing the page. */
+  .wb-col {
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--iq-border-strong) transparent;
+  }
+
+  /* Never squash fixed-size blocks (meta, method cards, buttons); they used to shrink and
+     get covered by the next block. Only the image preview and QR grid flex. */
+  .wb-col > *,
+  .wb-col__body > * {
+    flex-shrink: 0;
+  }
+
+  /* Previews stay comfortably large on laptops; if the column is short it scrolls instead. */
+  .wb-col > app-image-preview,
+  .wb-col__body > app-image-preview {
+    flex: 1 0 260px;
+    min-height: 240px;
+  }
+
+  .wb-methods {
+    margin-top: 0.6rem;
+  }
+
+  .wb-method {
+    padding: 0.5rem 0.65rem;
+  }
+
+  .wb-config {
+    margin-top: 0.6rem;
+  }
+
+  /* All four facts sit on one line (label above value). The name takes the spare width and
+     truncates with an ellipsis; the full name is in the tooltip. */
+  .wb-meta {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 1px;
+    margin-top: 0.6rem;
+    background: var(--iq-border);
+  }
+
+  .wb-meta__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+    flex: 0 0 auto;
+    padding: 0.35rem 0.6rem;
+    border-bottom: 0;
+    background: #fff;
+    min-width: 0;
+  }
+
+  .wb-meta__row:first-child {
+    flex: 1 1 0;
+    min-width: 4.5rem;
+  }
+
+  .wb-meta__row span {
+    white-space: nowrap;
+  }
+
+  .wb-meta__row strong {
+    min-width: 0;
+    font-size: 0.82rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wb-note {
+    padding-top: 0.7rem;
+  }
+
+  /* Column 1 is split: the body scrolls on its own and the Generate button sits below it,
+     so the button is always visible and nothing slides behind it. */
+  .wb-col--split {
+    overflow: hidden;
+  }
+
+  /* `.wb-col >` keeps this more specific than the blanket `.wb-col > *` no-shrink rule above */
+  .wb-col > .wb-col__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 0.1rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin-right: -0.5rem;
+    padding-right: 0.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--iq-border-strong) transparent;
+  }
+
+  .wb-col__action {
+    flex-shrink: 0;
+    margin-top: 0.6rem;
+  }
+
+  .wb-col > .wb-qr-grid {
+    flex: 1 1 auto;
+    min-height: 200px;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  .wb-gallery-bar {
+    margin-bottom: 0.6rem;
+  }
+}
+
+/* Short laptop screens: drop the column intro lines so the previews get the space */
+@media (min-width: 1101px) and (max-height: 820px) {
+  .wb-col__head p {
+    display: none;
+  }
+
+  .wb-col__head h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .wb-method span {
+    display: none;
+  }
+
+  .wb-col > app-image-preview,
+  .wb-col__body > app-image-preview {
+    flex-basis: 205px;
+    min-height: 190px;
+  }
+}
+
 @media (max-width: 1100px) {
   .wb-status {
     grid-template-columns: 1fr;
   }
 
-  .wb-status__item--integrity {
-    justify-self: start;
-    text-align: left;
+  /* On narrow screens let the hint wrap instead of truncating */
+  .wb-next {
+    border-radius: 1rem;
+  }
+
+  .wb-next__text {
+    white-space: normal;
   }
 
   .wb-grid {
