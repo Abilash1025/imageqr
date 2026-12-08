@@ -56,6 +56,18 @@ export interface NextStepHint {
   tone: 'idle' | 'busy' | 'ok' | 'warn' | 'fail';
 }
 
+/** Phone shell views from the mobile mockup (Create / Rebuild / About). */
+export type MobileView = 'create' | 'rebuild' | 'about';
+
+/** Create-flow step in the mobile shell: 1 Source, 2 Modules, 3 Output. */
+export type CreateStep = 1 | 2 | 3;
+
+export interface MobileDockAction {
+  label: string;
+  disabled: boolean;
+  kind: 'generate' | 'goto-output' | 'clear' | 'reconstruct' | 'download';
+}
+
 @Component({
   selector: 'app-workbench',
   standalone: true,
@@ -119,6 +131,61 @@ export class WorkbenchComponent implements OnDestroy {
   readonly frequencyQps = signal<number | null>(null);
   private opStartMs = 0;
 
+  /** Mobile shell: Create / Rebuild / About (desktop ignores these). */
+  readonly mobileView = signal<MobileView>('create');
+  /** Mobile Create flow step (1 Source · 2 Modules · 3 Output). */
+  readonly createStep = signal<CreateStep>(1);
+
+  readonly canOpenModulesStep = computed(
+    () => this.codes().length > 0 || this.sessions().length > 0
+  );
+
+  readonly canOpenOutputStep = computed(
+    () => !!this.summary() || !!this.result() || !!this.fittedPreviewUrl()
+  );
+
+  /** Primary CTA in the fixed mobile dock, matching the mockup labels. */
+  readonly mobileDockAction = computed<MobileDockAction>(() => {
+    if (this.processing()) {
+      return { label: 'Working…', disabled: true, kind: 'generate' };
+    }
+
+    if (this.mobileView() === 'rebuild') {
+      const result = this.result();
+      if (result?.success && result.blob) {
+        return { label: 'Download reconstructed image', disabled: false, kind: 'download' };
+      }
+      const session = this.selectedSession();
+      if (session) {
+        const canRebuild =
+          session.isComplete || (session.mode === 'TILE' && this.allowIncompletePreview());
+        return {
+          label: 'Reconstruct image',
+          disabled: !canRebuild,
+          kind: 'reconstruct'
+        };
+      }
+      return { label: 'Upload QR modules or ZIP', disabled: true, kind: 'reconstruct' };
+    }
+
+    const step = this.createStep();
+    if (step === 1) {
+      return {
+        label: 'Generate QR set',
+        disabled: !this.file(),
+        kind: 'generate'
+      };
+    }
+    if (step === 2) {
+      return {
+        label: 'See reconstructed output',
+        disabled: !this.canOpenOutputStep(),
+        kind: 'goto-output'
+      };
+    }
+    return { label: 'Start a new image', disabled: false, kind: 'clear' };
+  });
+
   readonly statusFrequency = computed(() => {
     const qps = this.frequencyQps();
     if (qps == null || !Number.isFinite(qps)) {
@@ -150,6 +217,52 @@ export class WorkbenchComponent implements OnDestroy {
     // The header's "Clear all" button is enabled only when there is something to clear and nothing running.
     effect(() => this.actions.canClear.set(this.hasContent() && !this.processing()));
     this.actions.clearRequested$.pipe(takeUntilDestroyed()).subscribe(() => this.clearAll());
+  }
+
+  setMobileView(view: MobileView): void {
+    this.mobileView.set(view);
+    if (view === 'create' && this.createStep() === 1 && this.codes().length) {
+      this.createStep.set(2);
+    }
+  }
+
+  setCreateStep(step: CreateStep): void {
+    if (step === 2 && !this.canOpenModulesStep()) {
+      return;
+    }
+    if (step === 3 && !this.canOpenOutputStep()) {
+      return;
+    }
+    this.mobileView.set('create');
+    this.createStep.set(step);
+  }
+
+  runMobileDockAction(): void {
+    const action = this.mobileDockAction();
+    if (action.disabled) {
+      return;
+    }
+    switch (action.kind) {
+      case 'generate':
+        void this.generate();
+        break;
+      case 'goto-output':
+        this.setCreateStep(3);
+        break;
+      case 'clear':
+        this.clearAll();
+        break;
+      case 'reconstruct':
+        void this.reconstruct();
+        break;
+      case 'download':
+        this.downloadResult();
+        break;
+      default: {
+        const _exhaustive: never = action.kind;
+        return _exhaustive;
+      }
+    }
   }
 
   /** Plain-language hint for the user's next action, derived from current state. */
@@ -424,11 +537,14 @@ export class WorkbenchComponent implements OnDestroy {
         this.fileSession.setEncodeResult(summary, codes);
         this.notify('gallery', 'success', `Generated ${codes.length} QR modules.`);
       }
+      this.mobileView.set('create');
+      this.createStep.set(2);
     } catch (err) {
       console.error('Encoding failed', err);
       this.notify('source', 'danger', this.errorText(err, 'Encoding failed.'));
     } finally {
       this.processing.set(false);
+      this.processingZone.set(null);
       this.cancelRequested.set(false);
     }
   }
@@ -580,11 +696,15 @@ export class WorkbenchComponent implements OnDestroy {
       this.result.set(result);
       // Success and failure details render in the Reconstructed Output column itself
       // (status pill, metrics, and the result's own error alert).
+      if (this.mobileView() === 'create') {
+        this.createStep.set(3);
+      }
     } catch (err) {
       console.error('Reconstruction failed', err);
       this.notify('output', 'danger', this.errorText(err, 'Reconstruction failed.'));
     } finally {
       this.processing.set(false);
+      this.processingZone.set(null);
     }
   }
 
@@ -618,6 +738,8 @@ export class WorkbenchComponent implements OnDestroy {
     this.clearDecodeResult();
     this.allowIncompletePreview.set(false);
     this.frequencyQps.set(null);
+    this.mobileView.set('create');
+    this.createStep.set(1);
   }
 
   private clearEncodeResult(): void {

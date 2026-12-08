@@ -46,3 +46,7 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Local logs
+serve.log
+*.log

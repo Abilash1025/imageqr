@@ -225,6 +225,14 @@
   margin-top: 0.5rem;
 }
 
+/* Mobile shell pieces are hidden on desktop; shown under max-width: 1100px */
+.wb-steps,
+.wb-dock,
+.wb-about,
+.wb-col__head--rebuild {
+  display: none;
+}
+
 .wb-col__kicker {
   display: inline-flex;
   align-items: center;
@@ -756,29 +764,278 @@
 }
 
 @media (max-width: 1100px) {
+  /* —— Phone shell (matches imageqr-mobile-mockup) —— */
+  :host {
+    display: block;
+  }
+
+  .wb {
+    gap: 0;
+    padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+  }
+
   .wb-status {
-    grid-template-columns: 1fr;
+    display: none;
   }
 
-  /* On narrow screens let the hint wrap instead of truncating */
-  .wb-next {
-    border-radius: 1rem;
+  .wb-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0 -0.25rem 0.85rem;
+    background: #fff;
+    border: 1px solid var(--iq-border);
+    border-radius: 0.9rem;
+    overflow: hidden;
   }
 
-  .wb-next__text {
-    white-space: normal;
+  .wb-steps button {
+    border: 0;
+    background: none;
+    min-height: 52px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--iq-muted);
+    border-bottom: 3px solid transparent;
+  }
+
+  .wb-steps button.on {
+    color: var(--iq-navy);
+    border-bottom-color: var(--iq-navy);
+  }
+
+  .wb-steps button:disabled {
+    opacity: 0.4;
   }
 
   .wb-grid {
     grid-template-columns: 1fr;
+    min-height: 0;
+    gap: 0;
   }
 
   .wb-col {
     min-height: 0;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    background: transparent;
+  }
+
+  .wb-col__num {
+    display: none;
+  }
+
+  .wb-col__kicker {
+    display: none;
+  }
+
+  .wb-col__head h2 {
+    font-size: 1.45rem;
+  }
+
+  .wb-col__head p {
+    font-size: 0.92rem;
+    margin: 0.35rem 0 0.85rem;
+  }
+
+  .wb-desktop-cta {
+    display: none !important;
+  }
+
+  .wb-col__action {
+    display: none;
+  }
+
+  .wb-col--split {
+    overflow: visible;
+  }
+
+  .wb-col__body {
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .wb-methods {
+    margin-top: 0.9rem;
+  }
+
+  .wb-method {
+    min-height: 68px;
+    padding: 0.7rem 0.8rem;
+  }
+
+  .wb-method span {
+    display: block;
+  }
+
+  .wb-meta {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    background: #fff;
+  }
+
+  .wb-meta__row {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    flex: none;
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid var(--iq-border);
+  }
+
+  .wb-meta__row:last-child {
+    border-bottom: 0;
+  }
+
+  .wb-meta__row:first-child {
+    flex: none;
   }
 
   .wb-qr-grid {
-    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     max-height: none;
+    gap: 0.5rem;
+  }
+
+  .wb-note {
+    display: none;
+  }
+
+  /* Create flow: show only the active step column */
+  .wb[data-mobile-view='create'] .wb-col--source,
+  .wb[data-mobile-view='create'] .wb-col--modules,
+  .wb[data-mobile-view='create'] .wb-col--output {
+    display: none;
+  }
+
+  .wb[data-mobile-view='create'][data-create-step='1'] .wb-col--source,
+  .wb[data-mobile-view='create'][data-create-step='2'] .wb-col--modules,
+  .wb[data-mobile-view='create'][data-create-step='3'] .wb-col--output {
+    display: flex;
+  }
+
+  .wb[data-mobile-view='create'] .wb-decode-upload,
+  .wb[data-mobile-view='create'] .wb-col__head--rebuild {
+    display: none;
+  }
+
+  .wb[data-mobile-view='create'] .wb-empty--create {
+    display: grid;
+  }
+
+  /* Rebuild flow: modules (upload/session) + output when present */
+  .wb[data-mobile-view='rebuild'] .wb-steps {
+    display: none;
+  }
+
+  .wb[data-mobile-view='rebuild'] .wb-col--source {
+    display: none;
+  }
+
+  .wb[data-mobile-view='rebuild'] .wb-col--modules {
+    display: flex;
+  }
+
+  .wb[data-mobile-view='rebuild'] .wb-col--modules > .wb-col__head:not(.wb-col__head--rebuild) {
+    display: none;
+  }
+
+  .wb[data-mobile-view='rebuild'] .wb-col__head--rebuild {
+    display: block;
+  }
+
+  .wb[data-mobile-view='rebuild'] .wb-empty--create {
+    display: none;
+  }
+
+  .wb[data-mobile-view='rebuild'] .wb-col--output {
+    display: flex;
+    margin-top: 1rem;
+  }
+
+  .wb[data-mobile-view='rebuild'] .wb-col--output:has(.wb-empty) {
+    display: none;
+  }
+
+  /* About: hide the three columns */
+  .wb[data-mobile-view='about'] .wb-steps,
+  .wb[data-mobile-view='about'] .wb-grid {
+    display: none;
+  }
+
+  .wb-about {
+    display: block;
+    padding: 0.25rem 0 1rem;
+  }
+
+  .wb-about h1 {
+    font-family: var(--iq-display);
+    font-size: 1.55rem;
+    margin: 0;
+  }
+
+  .wb-about h2 {
+    font-size: 1rem;
+    margin: 1.25rem 0 0.45rem;
+  }
+
+  .wb-about p,
+  .wb-about li {
+    color: var(--iq-muted);
+    font-size: 0.95rem;
+  }
+
+  .wb-about ul {
+    margin: 0;
+    padding-left: 1.15rem;
+  }
+
+  .wb-dock {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    max-width: 480px;
+    margin: 0 auto;
+    background: #fff;
+    border-top: 1px solid var(--iq-border);
+    box-shadow: 0 -10px 28px rgba(11, 31, 54, 0.08);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .wb-dock__act {
+    padding: 0 1rem;
+  }
+
+  .wb-dock__btn {
+    min-height: 52px;
+    margin: 0.55rem 0;
+    border-radius: 0.9rem;
+    font-weight: 700;
+  }
+
+  .wb-dock__nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.25rem;
+    padding: 0.25rem 0.4rem 0.45rem;
+  }
+
+  .wb-dock__nav button {
+    border: 0;
+    background: none;
+    min-height: 52px;
+    border-radius: 0.75rem;
+    font-weight: 700;
+    font-size: 0.84rem;
+    color: var(--iq-muted);
+  }
+
+  .wb-dock__nav button.on {
+    background: #e8eef6;
+    color: var(--iq-navy);
   }
 }

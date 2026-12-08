@@ -1,4 +1,25 @@
-<section class="wb">
+<section class="wb" [attr.data-mobile-view]="mobileView()" [attr.data-create-step]="createStep()">
+  <!-- Mobile Create steps (mockup: 1 Source · 2 Modules · 3 Output) -->
+  <nav class="wb-steps" *ngIf="mobileView() === 'create'" aria-label="Create steps">
+    <button type="button" [class.on]="createStep() === 1" (click)="setCreateStep(1)">1 Source</button>
+    <button
+      type="button"
+      [class.on]="createStep() === 2"
+      [disabled]="!canOpenModulesStep()"
+      (click)="setCreateStep(2)"
+    >
+      2 Modules
+    </button>
+    <button
+      type="button"
+      [class.on]="createStep() === 3"
+      [disabled]="!canOpenOutputStep()"
+      (click)="setCreateStep(3)"
+    >
+      3 Output
+    </button>
+  </nav>
+
   <!-- Status strip -->
   <div class="wb-status">
     <div class="wb-status__item">
@@ -51,7 +72,7 @@
 
   <div class="wb-grid">
     <!-- 1. Source -->
-    <article class="wb-col wb-col--split">
+    <article class="wb-col wb-col--split wb-col--source">
       <header class="wb-col__head">
         <div class="wb-col__title">
           <span class="wb-col__num">1</span>
@@ -60,7 +81,7 @@
             <h2>Source Image</h2>
           </div>
         </div>
-        <p>Original input image. Decomposed into QR modules.</p>
+        <p>Decomposed into QR modules, on your device.</p>
       </header>
 
       <div class="wb-col__body">
@@ -152,7 +173,7 @@
         </div>
       </div>
 
-      <div class="wb-col__action">
+      <div class="wb-col__action wb-desktop-cta">
         <button type="button" class="btn btn-primary w-100" [disabled]="!file() || processing()" (click)="generate()">
           <i class="bi bi-qr-code me-1"></i> Generate QR set
         </button>
@@ -160,7 +181,7 @@
     </article>
 
     <!-- 2. QR Set -->
-    <article class="wb-col">
+    <article class="wb-col wb-col--modules">
       <header class="wb-col__head">
         <div class="wb-col__title">
           <span class="wb-col__num">2</span>
@@ -172,6 +193,11 @@
         <p>Decomposed QR modules. Each module is self-contained and verifiable.</p>
       </header>
 
+      <header class="wb-col__head wb-col__head--rebuild">
+        <h2>Rebuild an image</h2>
+        <p>Add the QR images or the ZIP you exported earlier.</p>
+      </header>
+
       <ng-container *ngIf="processing() && processingZone() === 'scan'" [ngTemplateOutlet]="progressBlock" />
 
       <ng-container [ngTemplateOutlet]="noticeList" [ngTemplateOutletContext]="{ $implicit: 'gallery' }" />
@@ -180,16 +206,16 @@
         <app-file-upload
           [multiple]="true"
           accept="image/png,image/jpeg,image/webp,.zip,application/zip,application/x-zip-compressed"
-          title="Drop QR images or ZIP"
+          title="Choose QR images or ZIP"
           subtitle="PNG / JPG / WEBP modules, or an ImageQR ZIP export"
           [disabled]="processing()"
           (filesSelected)="onDecodeFiles($event)"
         />
       </div>
 
-      <div *ngIf="!codes().length && !selectedSession()" class="wb-empty">
+      <div *ngIf="!codes().length && !selectedSession()" class="wb-empty wb-empty--create">
         <i class="bi bi-qr-code-scan"></i>
-        <p>Generate from a source image, or upload QR modules / a ZIP to rebuild.</p>
+        <p>Generate from a source image to fill this gallery.</p>
       </div>
 
       <ng-container *ngIf="codes().length">
@@ -263,7 +289,7 @@
     </article>
 
     <!-- 3. Reconstructed -->
-    <article class="wb-col">
+    <article class="wb-col wb-col--output">
       <header class="wb-col__head">
         <div class="wb-col__title">
           <span class="wb-col__num">3</span>
@@ -357,7 +383,7 @@
 
       <button
         type="button"
-        class="btn btn-primary w-100 mt-3"
+        class="btn btn-primary w-100 mt-3 wb-desktop-cta"
         *ngIf="selectedSession() && !result()"
         [disabled]="processing() || (!selectedSession()!.isComplete && !(selectedSession()!.mode === 'TILE' && allowIncompletePreview()))"
         (click)="reconstruct()"
@@ -365,5 +391,47 @@
         <i class="bi bi-arrow-repeat me-1"></i> Reconstruct image
       </button>
     </article>
+  </div>
+
+  <!-- Mobile About panel (mirrors /about content inside the phone shell) -->
+  <article class="wb-about" *ngIf="mobileView() === 'about'">
+    <h1>About ImageQR</h1>
+    <p>
+      An experimental frontend platform for encoding images into QR code sets and reconstructing them later.
+      It focuses on binary processing, canvas tiling, QR capacity constraints, and integrity checks.
+    </p>
+    <h2>Protocol</h2>
+    <ul>
+      <li>Versioned binary envelope (IQR + protocol byte)</li>
+      <li>Base64URL QR text transport</li>
+      <li>Per-chunk CRC32 checksums</li>
+      <li>SHA-256 original-file verification in binary mode</li>
+    </ul>
+    <h2>Stack</h2>
+    <ul>
+      <li>Angular standalone components</li>
+      <li>Bootstrap 5 layout</li>
+      <li>qrcode + jsQR</li>
+      <li>JSZip, fflate, Web Crypto</li>
+    </ul>
+  </article>
+
+  <!-- Mobile bottom dock: primary action + Create / Rebuild / About -->
+  <div class="wb-dock">
+    <div class="wb-dock__act" *ngIf="mobileView() !== 'about'">
+      <button
+        type="button"
+        class="btn btn-primary w-100 wb-dock__btn"
+        [disabled]="mobileDockAction().disabled"
+        (click)="runMobileDockAction()"
+      >
+        {{ mobileDockAction().label }}
+      </button>
+    </div>
+    <nav class="wb-dock__nav" aria-label="Mobile views">
+      <button type="button" [class.on]="mobileView() === 'create'" (click)="setMobileView('create')">Create</button>
+      <button type="button" [class.on]="mobileView() === 'rebuild'" (click)="setMobileView('rebuild')">Rebuild</button>
+      <button type="button" [class.on]="mobileView() === 'about'" (click)="setMobileView('about')">About</button>
+    </nav>
   </div>
 </section>
