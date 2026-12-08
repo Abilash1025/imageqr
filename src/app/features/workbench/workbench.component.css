@@ -949,13 +949,15 @@
     display: none;
   }
 
+  /* Rebuild only shows the upload/session column until a reconstruct result exists */
   .wb[data-mobile-view='rebuild'] .wb-col--output {
-    display: flex;
+    display: none;
     margin-top: 1rem;
   }
 
-  .wb[data-mobile-view='rebuild'] .wb-col--output:has(.wb-empty) {
-    display: none;
+  .wb[data-mobile-view='rebuild'] .wb-col--output:has(app-image-preview),
+  .wb[data-mobile-view='rebuild'] .wb-col--output:has(.wb-status-row) {
+    display: flex;
   }
 
   /* About: hide the three columns */

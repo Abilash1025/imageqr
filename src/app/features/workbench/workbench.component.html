@@ -202,7 +202,7 @@
 
       <ng-container [ngTemplateOutlet]="noticeList" [ngTemplateOutletContext]="{ $implicit: 'gallery' }" />
 
-      <div class="wb-decode-upload" *ngIf="!codes().length">
+      <div class="wb-decode-upload" *ngIf="showDecodeUpload()">
         <app-file-upload
           [multiple]="true"
           accept="image/png,image/jpeg,image/webp,.zip,application/zip,application/x-zip-compressed"
@@ -213,12 +213,12 @@
         />
       </div>
 
-      <div *ngIf="!codes().length && !selectedSession()" class="wb-empty wb-empty--create">
+      <div *ngIf="mobileView() === 'create' && !codes().length && !selectedSession()" class="wb-empty wb-empty--create">
         <i class="bi bi-qr-code-scan"></i>
         <p>Generate from a source image to fill this gallery.</p>
       </div>
 
-      <ng-container *ngIf="codes().length">
+      <ng-container *ngIf="showEncodeGallery()">
         <div class="wb-gallery-bar">
           <div class="wb-stat">
             <i class="bi bi-collection"></i>
@@ -244,7 +244,7 @@
         </div>
       </ng-container>
 
-      <ng-container *ngIf="!codes().length && selectedSession() as session">
+      <ng-container *ngIf="showDecodeSession() && selectedSession() as session">
         <div class="wb-gallery-bar">
           <div class="wb-stat">
             <i class="bi bi-collection"></i>
@@ -304,12 +304,17 @@
       <ng-container *ngIf="processing() && processingZone() === 'rebuild'" [ngTemplateOutlet]="progressBlock" />
       <ng-container [ngTemplateOutlet]="noticeList" [ngTemplateOutletContext]="{ $implicit: 'output' }" />
 
-      <div *ngIf="!result() && !fittedPreviewUrl() && !summary()" class="wb-empty">
+      <div *ngIf="mobileView() === 'rebuild' && !result()" class="wb-empty wb-empty--rebuild">
+        <i class="bi bi-box-seam"></i>
+        <p>Upload a QR set or ZIP above, then reconstruct. Create output is not shown here.</p>
+      </div>
+
+      <div *ngIf="mobileView() !== 'rebuild' && !result() && !fittedPreviewUrl() && !summary()" class="wb-empty">
         <i class="bi bi-box-seam"></i>
         <p>Output appears after generate or reconstruct.</p>
       </div>
 
-      <ng-container *ngIf="!result() && (fittedPreviewUrl() || summary())">
+      <ng-container *ngIf="showEncodeOutputPreview()">
         <app-image-preview
           *ngIf="fittedPreviewUrl() || previewUrl()"
           label="Encoded preview"

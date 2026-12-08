@@ -224,6 +224,37 @@ export class WorkbenchComponent implements OnDestroy {
     if (view === 'create' && this.createStep() === 1 && this.codes().length) {
       this.createStep.set(2);
     }
+    // Rebuild is a separate upload flow: never reuse the Create QR set / encoded preview.
+    // Create state stays in memory so switching back to Create still works.
+    if (view === 'rebuild') {
+      this.clearNotices('gallery', 'output');
+    }
+  }
+
+  /** Mobile Rebuild (and desktop when empty): show the QR/ZIP drop zone. */
+  showDecodeUpload(): boolean {
+    if (this.mobileView() === 'rebuild') {
+      return !this.selectedSession();
+    }
+    return !this.codes().length;
+  }
+
+  /** Generated QR gallery from Create — hidden on Rebuild so that tab stays a clean upload screen. */
+  showEncodeGallery(): boolean {
+    return this.codes().length > 0 && this.mobileView() !== 'rebuild';
+  }
+
+  /** Decode session tiles — used on Rebuild after upload, or on desktop when there is no encode gallery. */
+  showDecodeSession(): boolean {
+    if (!this.selectedSession()) {
+      return false;
+    }
+    return this.mobileView() === 'rebuild' || !this.codes().length;
+  }
+
+  /** Encoded preview from Create (not a reconstruct). Hidden on Rebuild. */
+  showEncodeOutputPreview(): boolean {
+    return this.mobileView() !== 'rebuild' && !this.result() && (!!this.fittedPreviewUrl() || !!this.summary());
   }
 
   setCreateStep(step: CreateStep): void {
@@ -568,8 +599,14 @@ export class WorkbenchComponent implements OnDestroy {
       return;
     }
 
-    this.clearEncodeResult();
-    this.clearDecodeResult();
+    // Rebuild (mobile) must keep the Create QR set intact; only reset decode/output state.
+    // Desktop decode still clears encode when starting a fresh scan from an empty gallery.
+    if (this.mobileView() === 'rebuild') {
+      this.clearDecodeResult();
+    } else {
+      this.clearEncodeResult();
+      this.clearDecodeResult();
+    }
     this.processing.set(true);
     this.processingZone.set('scan');
     this.cancelRequested.set(false);
